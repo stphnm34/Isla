@@ -20,6 +20,18 @@ phone-style control centre.
 - Drag it anywhere along the top of any screen; it remembers where. Close on mouse leave or on click outside.
 - Tiles hide themselves on PCs without the hardware (no Wi-Fi, no Bluetooth, no dimmable screen).
 
+## Download
+
+Get the latest from [Releases](https://github.com/stphnm34/Isla/releases):
+
+- **Isla-…-Setup.zip** (recommended): unzip, double-click **Install Isla.cmd**, approve the one-time admin
+  prompt (it trusts Isla's self-signed certificate), and allow notification access when Windows asks.
+  Uninstall from Settings › Apps.
+- **Isla-…-Portable.zip**: unzip and run `Isla.exe`. No install; everything except notifications.
+
+Both need the [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0) (x64); the installer
+checks and opens the download page if it's missing.
+
 ## Requirements
 
 - Windows 10 (19041) or Windows 11, x64
