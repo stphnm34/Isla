@@ -1,0 +1,15 @@
+# Build output
+bin/
+obj/
+out/
+
+# Packaging tools and the local signing certificate (private key - never commit)
+.tools/
+*.pfx
+*.cer
+
+# Editors
+.vs/
+.vscode/
+*.user
+*.suo
