@@ -3,6 +3,8 @@
 A dynamic island for Windows: a small pill at the top of the screen that opens, on hover, into a
 phone-style control centre.
 
+![Isla: the home screen, the music player and the timer](docs/screenshot.png)
+
 ## Features
 
 - **Music**: now playing from any app (Spotify, browsers, Media Player, VLC…), with art, seek bar,
@@ -56,4 +58,5 @@ in your user certificate store. On first start, allow Isla to access notificatio
 ## Debugging
 
 - Errors are logged to `%AppData%\Isla\error.log`.
-- Debug builds: `Isla.exe --snapshot <folder>` renders every page to PNG and exits.
+- Debug builds: `Isla.exe --snapshot <folder>` renders every page to PNG and exits;
+  `Isla.exe --readme docs\screenshot.png` regenerates the README screenshot with sample content.

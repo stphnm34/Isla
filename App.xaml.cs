@@ -50,6 +50,7 @@ public partial class App : Application
         window.Show();
 #if DEBUG
         if (e.Args.Length == 2 && e.Args[0] == "--snapshot") _ = window.SnapshotAsync(e.Args[1]);
+        if (e.Args.Length == 2 && e.Args[0] == "--readme") _ = window.ReadmeShotAsync(e.Args[1]);
 #endif
     }
 
