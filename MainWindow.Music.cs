@@ -103,6 +103,13 @@ public partial class MainWindow
             ShuffleButton.Visibility = RepeatButton.Visibility = Visibility.Collapsed;
         }
         PrevButton.Visibility = PlayButton.Visibility = NextButton.Visibility = Vis(m.HasSession);
+        Art.Cursor = m.HasSession ? Cursors.Hand : null;
+        Art.ToolTip = m.HasSession ? $"Open {m.SourceApp}" : null;
+        if (_expanded && _page == Page.Music)
+        {
+            NavActions.Children.Clear();
+            if (m.HasSession) AddNavAction($"Open {m.SourceApp}", (_, _) => OpenMusicSource()).ToolTip = "Go to the app or browser tab that's playing";
+        }
 
         // ---- Pill ----
         bool playing = _musicInUse && m.IsPlaying;
@@ -115,6 +122,16 @@ public partial class MainWindow
         UpdateProgressTimer();
         Resize();
     }
+
+    /// <summary>Brings the player (Spotify, or the browser tab playing YouTube…) to the front.</summary>
+    private async void OpenMusicSource()
+    {
+        if (!_media.HasSession) return;
+        bool ok = await SourceWindow.ShowAsync(_media.SourceAppId, _media.SourceApp, _media.Title);
+        if (ok && !_pinned) SetExpanded(false);
+    }
+
+    private void Art_MouseUp(object sender, MouseButtonEventArgs e) => OpenMusicSource();
 
     /// <summary>Orange pulse while the timer rings, otherwise the album colour while music is in use.</summary>
     private void UpdateGlow()

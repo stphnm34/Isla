@@ -506,7 +506,8 @@
                                         <ColumnDefinition Width="64"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
-                                    <Border x:Name="Art" Width="64" Height="64" CornerRadius="12" Background="#22FFFFFF"/>
+                                    <Border x:Name="Art" Width="64" Height="64" CornerRadius="12" Background="#22FFFFFF"
+                                            MouseLeftButtonUp="Art_MouseUp"/>
                                     <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
                                         <TextBlock x:Name="SourceText" FontSize="11" Foreground="#80FFFFFF"/>
                                         <TextBlock x:Name="TitleText" FontSize="15" FontWeight="SemiBold"
@@ -790,6 +791,8 @@
                                         <TextBlock x:Name="NotifUnavailable" FontSize="12" Foreground="#99FFFFFF" TextWrapping="Wrap"
                                                    Margin="2,2,2,8"
                                                    Text="Notifications work in the installed version of Isla (run build-package.ps1)."/>
+                                        <CheckBox x:Name="ChatOnlySwitch" Style="{StaticResource Switch}"
+                                                  Content="Only WhatsApp, Viber and Messenger" Click="ChatOnlySwitch_Click"/>
                                         <CheckBox x:Name="HideContentSwitch" Style="{StaticResource Switch}"
                                                   Content="Hide message text" Click="HideContentSwitch_Click"/>
                                         <TextBlock x:Name="MutedHeader" Text="Muted apps (right-click a notification to mute its app)"

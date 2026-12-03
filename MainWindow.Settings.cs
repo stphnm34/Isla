@@ -45,6 +45,7 @@ public partial class MainWindow
             ? "Isla isn't allowed to read notifications. Turn it on in Windows Settings › Privacy & security › Notifications, then restart Isla."
             : "Notifications work in the installed version of Isla (run build-package.ps1).";
         HideContentSwitch.IsChecked = _settings.HideNotificationContent;
+        ChatOnlySwitch.IsChecked = _settings.OnlyChatApps;
         MutedList.Children.Clear();
         foreach (var app in _settings.MutedApps.ToList())
         {
@@ -110,6 +111,13 @@ public partial class MainWindow
     {
         _settings.HideNotificationContent = HideContentSwitch.IsChecked == true;
         _settings.Save();
+    }
+
+    private async void ChatOnlySwitch_Click(object sender, RoutedEventArgs e)
+    {
+        _settings.OnlyChatApps = ChatOnlySwitch.IsChecked == true;
+        _settings.Save();
+        await _notifications.RefilterAsync();
     }
 
     private void WindowsBanners_Click(object sender, RoutedEventArgs e) => Shell.Open("ms-settings:notifications");

@@ -54,20 +54,20 @@ public sealed class NotificationService
         try
         {
             _listener = UserNotificationListener.Current;
-            if (await _listener.RequestAccessAsync() != UserNotificationListenerAccessStatus.Allowed) return;
+            var status = await _listener.RequestAccessAsync();
+            if (status != UserNotificationListenerAccessStatus.Allowed) return;
         }
         catch { return; }
 
         Available = true;
         await SyncAsync(initial: true);
 
-        // The live event isn't available to every kind of app; polling every 2 s is the fallback.
+        // The live event is quicker, but a desktop app can subscribe to it without it ever firing,
+        // so always poll every 2 s as well (a sync with nothing new is cheap).
         try { _listener.NotificationChanged += (_, _) => _dispatcher.InvokeAsync(() => _ = SyncAsync(false)); }
-        catch
-        {
-            _poll.Tick += (_, _) => _ = SyncAsync(false);
-            _poll.Start();
-        }
+        catch { }
+        _poll.Tick += (_, _) => _ = SyncAsync(false);
+        _poll.Start();
         Changed?.Invoke();
     }
 
@@ -82,15 +82,18 @@ public sealed class NotificationService
             try { current = await _listener.GetNotificationsAsync(NotificationKinds.Toast); }
             catch { return; }
 
+            // Items stay until the user dismisses them, even after the app withdraws its notification
+            // (WhatsApp takes its toasts back within a second or two).
             var ids = current.Select(n => n.Id).ToHashSet();
-            bool changed = Items.RemoveAll(n => !ids.Contains(n.Id)) > 0;
+            bool changed = false;
             _known.IntersectWith(ids);
+            _known.UnionWith(Items.Select(i => i.Id).Where(ids.Contains)); // after a refilter: don't add twice
 
             foreach (var n in current.OrderBy(n => n.CreationTime))
             {
                 if (!_known.Add(n.Id)) continue;
                 var item = await ConvertAsync(n);
-                if (item == null || IsMuted(item.App)) continue;
+                if (item == null || IsMuted(item.App) || !IsAllowed(item)) continue;
 
                 item.Read = initial; // what was already in the notification centre isn't "new"
                 Items.Insert(0, item);
@@ -157,6 +160,30 @@ public sealed class NotificationService
 
     private static bool IsMuted(string app) =>
         AppSettings.Current.MutedApps.Contains(app, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Names/app ids of the chat apps kept by "Only WhatsApp, Viber and Messenger".</summary>
+    private static readonly string[] ChatApps =
+    {
+        "whatsapp", "viber", "messenger",
+        "facebook.317180b0bb486", // Messenger's Microsoft Store package id
+    };
+
+    private static bool IsAllowed(IslaNotification n)
+    {
+        if (!AppSettings.Current.OnlyChatApps) return true;
+        string app = n.App.ToLowerInvariant(), id = n.AppId.ToLowerInvariant();
+        return ChatApps.Any(c => app.Contains(c) || id.Contains(c));
+    }
+
+    /// <summary>Reloads the list after the filter changed (brings back or drops what's in the notification centre).</summary>
+    public async Task RefilterAsync()
+    {
+        if (!Available) return;
+        Items.RemoveAll(n => !IsAllowed(n));
+        _known.Clear();
+        Changed?.Invoke();
+        await SyncAsync(initial: true);
+    }
 
     // ---- Actions ------------------------------------------------------------
 

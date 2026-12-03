@@ -34,6 +34,8 @@ public sealed class MediaService
     public string Title { get; private set; } = "";
     public string Artist { get; private set; } = "";
     public string SourceApp { get; private set; } = "";
+    /// <summary>The player's app id (AUMID): "Spotify.exe", "Chrome", "SpotifyAB.SpotifyMusic_…!Spotify"…</summary>
+    public string SourceAppId => _sessionId ?? "";
     public BitmapSource? Art { get; private set; }
     public Color ArtColor { get; private set; } = Color.FromRgb(90, 110, 255);
     public bool IsPlaying { get; private set; }

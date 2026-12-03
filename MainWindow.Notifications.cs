@@ -31,7 +31,8 @@ public partial class MainWindow
         if (_expanded || _timer.State == CountdownState.Ringing || !TileShown("Notifications")) return;
         bool hide = _settings.HideNotificationContent;
         ShowMessage(n.Icon, "", Brushes.White, $"{n.App} · now",
-            hide ? n.App : n.Title, hide ? "New message" : n.Body, Page.Notifications, TimeSpan.FromSeconds(4));
+            hide ? n.App : n.Title, hide ? "New message" : n.Body, Page.Notifications,
+            duration: null); // stays until the user hovers it (which opens the list)
     }
 
     private void NotifTile_Click(object sender, RoutedEventArgs e) => ShowPage(Page.Notifications);
