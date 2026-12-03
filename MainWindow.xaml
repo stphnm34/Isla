@@ -474,9 +474,9 @@
                                             <TextBlock Style="{StaticResource TileIcon}" Text="&#xE71D;"/>
                                         </Border>
                                         <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
-                                            <TextBlock Text="Apps" FontSize="11" Foreground="{StaticResource Dim}"/>
+                                            <TextBlock Text="Apps &amp; files" FontSize="11" Foreground="{StaticResource Dim}"/>
                                             <StackPanel x:Name="AppsTilePreview" Orientation="Horizontal" Height="20" Margin="0,1,0,0"/>
-                                            <TextBlock x:Name="AppsTileText" FontSize="13" FontWeight="SemiBold" Text="Add apps"/>
+                                            <TextBlock x:Name="AppsTileText" FontSize="13" FontWeight="SemiBold" Text="Add apps &amp; files"/>
                                         </StackPanel>
                                     </Grid>
                                 </Button>
@@ -755,6 +755,15 @@
 
                         <!-- ===== Apps: everyday apps, files and folders ===== -->
                         <StackPanel x:Name="AppsPage" Visibility="Collapsed">
+                            <!-- Tabs: Apps | Files -->
+                            <Border x:Name="AppsTabs" CornerRadius="12" Background="#16FFFFFF" Padding="3" Margin="0,0,0,8">
+                                <UniformGrid Rows="1">
+                                    <Button x:Name="AppsTabButton" Style="{StaticResource Chip}" Content="Apps" Margin="0"
+                                            HorizontalAlignment="Stretch" Click="AppsTab_Click"/>
+                                    <Button x:Name="FilesTabButton" Style="{StaticResource Chip}" Content="Files" Margin="0"
+                                            HorizontalAlignment="Stretch" Click="FilesTab_Click"/>
+                                </UniformGrid>
+                            </Border>
                             <StackPanel x:Name="FavView">
                                 <ScrollViewer MaxHeight="400" VerticalScrollBarVisibility="Hidden">
                                     <WrapPanel x:Name="FavList" Margin="-2,-4,-2,0"/>
@@ -781,6 +790,18 @@
                                     <StackPanel x:Name="PickerList"/>
                                 </ScrollViewer>
                             </StackPanel>
+                            <!-- Files: pinned important files + recent ones -->
+                            <ScrollViewer x:Name="FilesView" Visibility="Collapsed" MaxHeight="420" VerticalScrollBarVisibility="Hidden">
+                                <StackPanel>
+                                    <TextBlock Text="IMPORTANT" Style="{StaticResource Section}"/>
+                                    <StackPanel x:Name="ImportantList"/>
+                                    <TextBlock x:Name="ImportantEmpty" FontSize="12" Foreground="#80FFFFFF" TextWrapping="Wrap"
+                                               Margin="6,2,6,8"
+                                               Text="Pin the files you open a lot: press ☆ on a recent file, press + Add, or drop files onto the island."/>
+                                    <TextBlock Text="RECENT" Style="{StaticResource Section}" Margin="6,10,0,6"/>
+                                    <StackPanel x:Name="RecentList"/>
+                                </StackPanel>
+                            </ScrollViewer>
                         </StackPanel>
 
                         <!-- ===== Settings ===== -->

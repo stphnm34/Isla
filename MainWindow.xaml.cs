@@ -94,7 +94,7 @@ public partial class MainWindow : Window
         {
             _collapseTimer.Stop();
             // In "click outside" mode only a click closes it (see OnClickAnywhere).
-            if (!_pinned && !_typing && !_seeking && !_resizingNotes && !Island.IsMouseOver && !_settings.CloseOnClickOutside)
+            if (!_pinned && !_typing && !_seeking && !_resizingNotes && !_dialogOpen && !Island.IsMouseOver && !_settings.CloseOnClickOutside)
                 SetExpanded(false);
         };
         _hoverTimer.Tick += (_, _) =>
@@ -183,7 +183,7 @@ public partial class MainWindow : Window
 
     private void OnClickAnywhere(Point screen)
     {
-        if (!_expanded || _pinned || !_settings.CloseOnClickOutside) return;
+        if (!_expanded || _pinned || _dialogOpen || !_settings.CloseOnClickOutside) return;
         if (Native.IsOwnWindowAt(screen)) return; // the island itself, its menus or tooltips
         SetExpanded(false);
     }
@@ -317,7 +317,7 @@ public partial class MainWindow : Window
             Page.Timer => "Timer",
             Page.Notifications => "Notifications",
             Page.Notes => "Notes",
-            Page.Apps => "Apps",
+            Page.Apps => "Apps & files",
             Page.Reminders => "Reminders",
             Page.Settings => "Settings",
             Page.WiFi => "Wi-Fi",
@@ -353,7 +353,7 @@ public partial class MainWindow : Window
                 _notifications.MarkAllRead();
                 break;
             case Page.Notes: BuildNotes(); break;
-            case Page.Apps: ShowFavorites(); break;
+            case Page.Apps: if (_filesView) ShowFiles(); else ShowFavorites(); break;
             case Page.Reminders: BuildReminders(); break;
             case Page.Settings: BuildSettings(); break;
             case Page.WiFi:

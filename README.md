@@ -31,7 +31,9 @@ phone-style control centre.
     **Reset size** puts everything back
   - **Reorder** by dragging a note by its grip: it follows the cursor and the others slide out of the way,
     like a sortable grid on a website (or use ⋯ › Move to first / last)
-- **Apps**: your everyday apps, files and folders, one click away (drag anything onto the island to add it).
+- **Apps & files**: your everyday apps, files and folders, one click away (drag anything onto the island to add it).
+  - **Files** tab: pin your important files to the top, with your recent files below to pin from (☆);
+    right-click for Show in folder, Copy path and reordering
 - **Toggles**: Wi-Fi, Bluetooth, dark mode, mute.
 - Drag it anywhere along the top of any screen; it remembers where. Close on mouse leave or on click outside.
 - Tiles hide themselves on PCs without the hardware (no Wi-Fi, no Bluetooth, no dimmable screen).

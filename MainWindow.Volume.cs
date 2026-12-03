@@ -16,7 +16,7 @@ public partial class MainWindow
     private static readonly (string Key, string Label)[] TileList =
     {
         ("Volume", "Volume & brightness"), ("Timer", "Timer"), ("Notifications", "Notifications"),
-        ("Notes", "Notes"), ("Reminders", "Reminders"), ("Apps", "Apps"), ("WiFi", "Wi-Fi"), ("Bluetooth", "Bluetooth"), ("DarkMode", "Dark mode"), ("Mute", "Mute"),
+        ("Notes", "Notes"), ("Reminders", "Reminders"), ("Apps", "Apps & files"), ("WiFi", "Wi-Fi"), ("Bluetooth", "Bluetooth"), ("DarkMode", "Dark mode"), ("Mute", "Mute"),
     };
 
     private readonly DispatcherTimer _appsTimer = new() { Interval = TimeSpan.FromSeconds(2) };

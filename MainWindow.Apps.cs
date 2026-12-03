@@ -29,7 +29,7 @@ public partial class MainWindow
     private void UpdateAppsTile()
     {
         AppsTilePreview.Children.Clear();
-        var first = Favorites.Take(5).ToList();
+        var first = Favorites.Concat(_settings.ImportantFiles).Take(5).ToList();
         AppsTilePreview.Visibility = Vis(first.Count > 0);
         AppsTileText.Visibility = Vis(first.Count == 0);
         foreach (var app in first)
@@ -37,19 +37,22 @@ public partial class MainWindow
         LoadPendingIcons();
     }
 
-    private void AppsTile_Click(object sender, RoutedEventArgs e) => ShowPage(Page.Apps);
+    private void AppsTile_Click(object sender, RoutedEventArgs e) { _filesView = false; ShowPage(Page.Apps); }
 
     // ===== Favourites grid ================================================
 
     private void ShowFavorites()
     {
         _picking = false;
+        _filesView = false;
+        FilesView.Visibility = Visibility.Collapsed;
         EndTyping(collapse: false);
         FavView.Visibility = Visibility.Visible;
         PickerView.Visibility = Visibility.Collapsed;
-        NavTitle.Text = "Apps";
+        NavTitle.Text = "Apps & files";
         NavActions.Children.Clear();
         AddNavAction("+ Add", (_, _) => ShowPicker());
+        MarkAppsTabs();
         BuildFavorites();
     }
 
@@ -125,8 +128,11 @@ public partial class MainWindow
     private async void ShowPicker()
     {
         _picking = true;
+        _filesView = false;
+        FilesView.Visibility = Visibility.Collapsed;
         FavView.Visibility = Visibility.Collapsed;
         PickerView.Visibility = Visibility.Visible;
+        MarkAppsTabs();
         NavTitle.Text = "Add apps";
         NavActions.Children.Clear();
         AddNavAction("Done", (_, _) => ShowFavorites());
@@ -229,7 +235,7 @@ public partial class MainWindow
         _collapseTimer.Stop();
         if (!_expanded) { HideBanner(); ShowPage(Page.Apps); SetExpanded(true); }
         else if (_page != Page.Apps) ShowPage(Page.Apps);
-        else if (_picking) ShowFavorites();
+        else if (_picking) ShowFavorites(); // (the Files view keeps its drops: they become important files)
     }
 
     private void Island_Drop(object sender, DragEventArgs e)
@@ -237,9 +243,14 @@ public partial class MainWindow
         e.Handled = true;
         if (e.Data.GetData(DataFormats.FileDrop) is string[] paths)
         {
-            foreach (var path in paths.Where(p => File.Exists(p) || Directory.Exists(p)))
-                if (!IsFavorite(path)) Favorites.Add(Launcher.FromPath(path));
-            SaveFavorites();
+            var real = paths.Where(p => File.Exists(p) || Directory.Exists(p)).ToList();
+            if (_filesView) PinFiles(real);
+            else
+            {
+                foreach (var path in real)
+                    if (!IsFavorite(path)) Favorites.Add(Launcher.FromPath(path));
+                SaveFavorites();
+            }
         }
         if (!_pinned && !Island.IsMouseOver) _collapseTimer.Start();
     }

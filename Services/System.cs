@@ -292,6 +292,8 @@ internal sealed class AppSettings
     public bool OnlyChatApps { get; set; } = true;
     /// <summary>The user's everyday apps, files and folders on the Apps page, in order.</summary>
     public List<FavoriteApp> Favorites { get; set; } = new();
+    /// <summary>Files the user pinned as important (Apps page › Files), in order.</summary>
+    public List<FavoriteApp> ImportantFiles { get; set; } = new();
     /// <summary>Size the Notes page was dragged to; null = the standard size.</summary>
     public double? NotesWidth { get; set; }
     public double? NotesHeight { get; set; }
