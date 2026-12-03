@@ -5,6 +5,7 @@ using System.Linq;
 using Isla.Services;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
@@ -90,7 +91,21 @@ public partial class MainWindow
         string[] wanted = { "Spotify", "Google Chrome", "Microsoft Edge", "Visual Studio Code", "File Explorer", "Discord", "Brave" };
         var saved = _settings.Favorites;
         _settings.Favorites = wanted.Select(w => installed.FirstOrDefault(a => a.Name.StartsWith(w, StringComparison.OrdinalIgnoreCase)))
-            .Where(a => a != null).Select(a => a!).Concat(installed).Distinct().Take(5).ToList();
+            .Where(a => a != null).Select(a => a!).Concat(installed).Distinct().Take(3).ToList();
+
+        // Sample files (empty, in a temp folder, so they get real file-type icons) instead of the user's own.
+        string sampleDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "IslaReadmeSamples");
+        System.IO.Directory.CreateDirectory(sampleDir);
+        string Sample(string name)
+        {
+            string p = System.IO.Path.Combine(sampleDir, name);
+            if (!System.IO.File.Exists(p)) System.IO.File.WriteAllBytes(p, Array.Empty<byte>());
+            return p;
+        }
+        var important = new[] { "Q4 Budget.xlsx", "Project Proposal.docx", "Lease Agreement.pdf" }.Select(Sample).ToList();
+        var recent = new[] { "Launch Slides.pptx", "Team Photo.jpg", "Meeting Notes.txt" }.Select(Sample).ToList();
+        var savedFiles = _settings.ImportantFiles;
+        _settings.ImportantFiles = important.Select(Launcher.FromPath).ToList();
         ShowPage(Page.Home);
         UpdateAppsTile();
 
@@ -157,6 +172,26 @@ public partial class MainWindow
         StopwatchToggle.Content = PauseGlyph;
         var timer = Card(Expanded);
 
+        // ---- Apps & files › Files ----
+        _filesView = true;
+        ShowPage(Page.Apps);
+        Pages.BeginAnimation(OpacityProperty, null);
+        Pages.Opacity = 1;
+        NavClock.Text = "9:41";
+        await Task.Delay(800); // let the real recent-files lookup finish, then replace it
+        RecentList.Children.Clear();
+        foreach (var p in recent) RecentList.Children.Add(FileRow(Launcher.FromPath(p), important: false));
+        LoadPendingIcons();
+        await Task.Delay(1200); // file icons
+        // A tidy folder line instead of the temp folder's real path.
+        string[] folders = { @"Documents\Work", @"Documents\Work", @"Documents\Home", @"Desktop", @"Pictures", @"Documents" };
+        int fi = 0;
+        foreach (var row in ImportantList.Children.OfType<Button>().Concat(RecentList.Children.OfType<Button>()))
+            if (row.Content is Grid g && g.Children.OfType<StackPanel>().FirstOrDefault() is { } t && t.Children[1] is TextBlock folder)
+                folder.Text = folders[fi++ % folders.Length];
+        var files = Card(Expanded);
+        _filesView = false;
+
         // ---- The closed pill: see-through, playing music ----
         CompactClock.Text = "9:41";
         CompactDate.Text = "Wed 2";
@@ -174,7 +209,9 @@ public partial class MainWindow
         var pill = Pill();
 
         _settings.Favorites = saved;
-        Compose(path, pill, home, music, timer);
+        _settings.ImportantFiles = savedFiles;
+        try { System.IO.Directory.Delete(sampleDir, recursive: true); } catch { }
+        Compose(path, pill, home, music, files, timer);
         Application.Current.Shutdown();
     }
 
