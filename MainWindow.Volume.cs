@@ -71,8 +71,6 @@ public partial class MainWindow
 
     private static void SetToggle(Button tile, bool on) => tile.Background = on ? AccentBrush : TileBrush;
 
-    private async void WiFiTile_Click(object sender, RoutedEventArgs e) => await _radios.ToggleAsync(_radios.WiFi);
-    private async void BluetoothTile_Click(object sender, RoutedEventArgs e) => await _radios.ToggleAsync(_radios.Bluetooth);
 
     private void DarkTile_Click(object sender, RoutedEventArgs e)
     {

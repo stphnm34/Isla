@@ -285,6 +285,18 @@
                 </StackPanel>
             </Grid>
 
+            <!-- ===== See-through pill: small dots along the bottom edge mark where the island is ===== -->
+            <StackPanel x:Name="Dots" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Top"
+                        Margin="0,29,0,0" Opacity="0" IsHitTestVisible="False">
+                <StackPanel.Effect>
+                    <!-- So the dots show on light wallpapers too -->
+                    <DropShadowEffect Color="Black" BlurRadius="4" ShadowDepth="0" Opacity="0.7"/>
+                </StackPanel.Effect>
+                <Ellipse Width="3" Height="3" Fill="#CCFFFFFF" Margin="1.5,0"/>
+                <Ellipse Width="3" Height="3" Fill="#CCFFFFFF" Margin="1.5,0"/>
+                <Ellipse Width="3" Height="3" Fill="#CCFFFFFF" Margin="1.5,0"/>
+            </StackPanel>
+
             <!-- ===== Banner: short pop-ups while closed (volume/brightness level, notification, timer) ===== -->
             <Grid x:Name="Banner" Opacity="0" IsHitTestVisible="False">
                 <!-- Level: icon + bar + percent -->
@@ -647,6 +659,24 @@
                                    DragDelta="NotesGrip_DragDelta" DragCompleted="NotesGrip_DragCompleted"/>
                         </StackPanel>
 
+                        <!-- ===== Wi-Fi / Bluetooth: what's nearby, strongest first ===== -->
+                        <StackPanel x:Name="NearbyPage" Visibility="Collapsed">
+                            <Border Style="{StaticResource Card}" Padding="14,4">
+                                <CheckBox x:Name="NearbySwitch" Style="{StaticResource Switch}" Content="Wi-Fi"
+                                          FontWeight="SemiBold" Click="NearbySwitch_Click"/>
+                            </Border>
+                            <Grid Margin="0,2,6,2">
+                                <TextBlock x:Name="NearbyHeader" Text="NEARBY · STRONGEST FIRST" Style="{StaticResource Section}"/>
+                                <TextBlock x:Name="NearbyStatus" FontSize="11" Foreground="#80FFFFFF"
+                                           HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            </Grid>
+                            <ScrollViewer MaxHeight="340" VerticalScrollBarVisibility="Hidden">
+                                <StackPanel x:Name="NearbyList"/>
+                            </ScrollViewer>
+                            <TextBlock x:Name="NearbyEmpty" FontSize="12" Foreground="#80FFFFFF" TextWrapping="Wrap"
+                                       TextAlignment="Center" HorizontalAlignment="Center" Margin="16,10,16,14"/>
+                        </StackPanel>
+
                         <!-- ===== Reminders ===== -->
                         <StackPanel x:Name="RemindersPage" Visibility="Collapsed">
                             <!-- Due now -->
@@ -760,6 +790,8 @@
                                     <StackPanel>
                                         <CheckBox x:Name="StartupSwitch" Style="{StaticResource Switch}" Content="Start with Windows"
                                                   Click="StartupSwitch_Click"/>
+                                        <CheckBox x:Name="SeeThroughSwitch" Style="{StaticResource Switch}"
+                                                  Content="See-through pill (blends into the wallpaper)" Click="SeeThroughSwitch_Click"/>
                                         <TextBlock Text="Open after hovering" FontSize="13" Margin="2,8,0,4"/>
                                         <WrapPanel x:Name="HoverChips" Margin="-3,0,0,4">
                                             <Button Style="{StaticResource Chip}" Content="Instantly" Tag="0" Click="HoverChip_Click"/>

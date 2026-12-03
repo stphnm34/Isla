@@ -3,6 +3,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -41,7 +42,7 @@ public partial class MainWindow
         Dispatcher.InvokeAsync(() =>
         {
             var box = NotesList.Children.OfType<Border>()
-                .Select(b => b.Tag as TextBox).FirstOrDefault(t => t?.Tag == note);
+                .Select(b => b.Tag as RichTextBox).FirstOrDefault(t => t?.Tag == note);
             if (box == null) return;
             BeginTyping();
             box.Focus();
@@ -101,7 +102,7 @@ public partial class MainWindow
 
         foreach (var card in cards)
         {
-            var box = card.Tag as TextBox;
+            var box = card.Tag as RichTextBox;
             var note = box?.Tag as Note;
 
             // A card dragged to its own size keeps it (but never wider than the page).
@@ -151,6 +152,108 @@ public partial class MainWindow
         EndResizeDrag();
     }
 
+    // ===== Keeping a selection while the island is closed =================
+    // The cards are rebuilt every time the page opens, so a selection is remembered as character
+    // positions in the note's text (these don't shift when formatting splits the text into pieces).
+
+    private Note? _selectedNote;
+    private int _selectionStart, _selectionEnd;
+
+    private void RememberSelection(RichTextBox box, Note n)
+    {
+        if (n.LockStart != null) return; // a locked note keeps its own selection
+        var sel = box.Selection;
+        if (!sel.IsEmpty)
+        {
+            _selectedNote = n;
+            _selectionStart = CharOffset(box, sel.Start);
+            _selectionEnd = CharOffset(box, sel.End);
+        }
+        else if (_selectedNote == n && box.IsKeyboardFocusWithin)
+            _selectedNote = null; // the user clicked away inside this note: the selection is really gone
+    }
+
+    /// <summary>Selects characters start..end; false if the text is now too short for them.</summary>
+    private static bool SelectChars(RichTextBox box, int start, int end)
+    {
+        var from = PositionAtChar(box, start);
+        var to = PositionAtChar(box, end);
+        if (from == null || to == null) return false;
+        box.Selection.Select(from, to);
+        return true;
+    }
+
+    private static int CharOffset(RichTextBox box, TextPointer pos) =>
+        new TextRange(box.Document.ContentStart, pos).Text.Length;
+
+    private static TextPointer? PositionAtChar(RichTextBox box, int offset)
+    {
+        var start = box.Document.ContentStart;
+        for (var p = start.GetInsertionPosition(LogicalDirection.Forward); p != null;
+             p = p.GetNextInsertionPosition(LogicalDirection.Forward))
+            if (new TextRange(start, p).Text.Length >= offset) return p;
+        return null;
+    }
+
+    // ===== Locking a selection =============================================
+    // Lock a note with text selected: clicks no longer move the selection, they copy it. The note
+    // can't be edited while locked. The lock is saved with the note.
+
+    private void ToggleLock(RichTextBox box, Note n, Button lockButton)
+    {
+        if (n.LockStart != null)
+        {
+            _notes.SetLock(n, null, null);
+            ApplyLock(box, n, lockButton);
+            return;
+        }
+        if (box.Selection.IsEmpty)
+        {
+            Flash(lockButton, "", "Select some text first, then lock it"); // warning glyph
+            return;
+        }
+        _notes.SetLock(n, CharOffset(box, box.Selection.Start), CharOffset(box, box.Selection.End));
+        ApplyLock(box, n, lockButton);
+    }
+
+    /// <summary>Shows a note locked (read-only, its saved selection) or unlocked.</summary>
+    private void ApplyLock(RichTextBox box, Note n, Button lockButton)
+    {
+        bool locked = n.LockStart != null;
+        if (locked && !SelectChars(box, n.LockStart!.Value, n.LockEnd!.Value))
+        {
+            _notes.SetLock(n, null, null); // the text no longer has those characters
+            locked = false;
+        }
+        box.IsReadOnly = locked;
+        box.Cursor = locked ? Cursors.Hand : null;
+        lockButton.Content = locked ? "" : ""; // lock / unlock
+        lockButton.Foreground = new SolidColorBrush(locked ? Color.FromRgb(0x1F, 0x5F, 0xD6) : Color.FromArgb(0x99, 0, 0, 0));
+        lockButton.ToolTip = locked ? "Locked: click the note to copy the selected text · click here to unlock"
+                                    : "Lock the selected text so clicks copy it instead of clearing it";
+    }
+
+    /// <summary>A click on a locked note: keep the selection and put it on the clipboard.</summary>
+    private void CopyLocked(RichTextBox box, Note n, Button lockButton)
+    {
+        BeginTyping();
+        box.Focus(); // so Ctrl+C works too
+        SelectChars(box, n.LockStart!.Value, n.LockEnd!.Value);
+        try { box.Copy(); } catch { return; } // clipboard busy
+        Flash(lockButton, "", "Copied"); // check mark
+    }
+
+    /// <summary>Shows a glyph on a button for a moment, then puts its own back.</summary>
+    private static void Flash(Button button, string glyph, string tip)
+    {
+        var (content, tooltip) = (button.Content, button.ToolTip);
+        button.Content = glyph;
+        button.ToolTip = tip;
+        var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.2) };
+        t.Tick += (_, _) => { t.Stop(); button.Content = content; button.ToolTip = tooltip; };
+        t.Start();
+    }
+
     // ===== Import from Windows Sticky Notes ===============================
 
     private Button? _importButton;
@@ -198,12 +301,11 @@ public partial class MainWindow
         foreach (var note in _notes.Notes)
         {
             var n = note;
-            var box = new TextBox
+            // Rich text, so Ctrl+B / Ctrl+I / Ctrl+U format the selected text (built into RichTextBox).
+            var box = new RichTextBox
             {
-                Text = n.Text,
                 Tag = n,
                 AcceptsReturn = true,
-                TextWrapping = TextWrapping.Wrap,
                 Background = Brushes.Transparent,
                 BorderThickness = new Thickness(0),
                 Foreground = NoteInk,
@@ -215,21 +317,76 @@ public partial class MainWindow
                 Padding = new Thickness(0),
                 VerticalScrollBarVisibility = ScrollBarVisibility.Hidden,
             };
-            box.PreviewMouseLeftButtonDown += (_, _) => BeginTyping();
-            box.TextChanged += (_, _) => { _notes.Edit(n, box.Text); UpdateNotesTile(); };
-            box.KeyDown += (_, e) => { if (e.Key == Key.Escape) EndTyping(collapse: false); };
+            // No gaps between paragraphs, like a plain text box.
+            var tight = new Style(typeof(Paragraph));
+            tight.Setters.Add(new Setter(Block.MarginProperty, new Thickness(0)));
+            box.Resources.Add(typeof(Paragraph), tight);
+            LoadNoteDocument(box, n);
 
-            var colour = SmallButton("", "Change colour");
-            colour.Click += (_, _) => _notes.CycleColor(n);
-            var delete = SmallButton("", "Delete note");
+            // Selected text stays highlighted (same blue) when the note isn't focused or the island closes,
+            // so it can still be copied later (right-click › Copy, or click in and Ctrl+C).
+            box.IsInactiveSelectionHighlightEnabled = true;
+            box.Resources[SystemColors.InactiveSelectionHighlightBrushKey] = box.SelectionBrush;
+            if (_selectedNote == n && n.LockStart == null && !SelectChars(box, _selectionStart, _selectionEnd))
+                _selectedNote = null; // text changed since
+            box.SelectionChanged += (_, _) => RememberSelection(box, n);
+
+            var lockButton = SmallButton("", "");
+            lockButton.Click += (_, _) => ToggleLock(box, n, lockButton);
+            ApplyLock(box, n, lockButton);
+
+            box.PreviewMouseLeftButtonDown += (_, e) =>
+            {
+                if (n.LockStart == null) { BeginTyping(); return; }
+                e.Handled = true; // locked: the click mustn't move the selection
+                CopyLocked(box, n, lockButton);
+            };
+            box.TextChanged += (_, _) =>
+            {
+                var (text, rich) = SaveNoteDocument(box);
+                _notes.Edit(n, text, rich);
+                UpdateNotesTile();
+            };
+            box.KeyDown += (_, e) => { if (e.Key == Key.Escape) EndTyping(collapse: false); };
+            box.PreviewKeyDown += (_, e) =>
+            {
+                // Locked: only copying is allowed, so arrows/Shift can't change the selection.
+                if (n.LockStart != null)
+                {
+                    bool copy = Keyboard.Modifiers == ModifierKeys.Control && e.Key is Key.C or Key.Insert;
+                    if (!copy && e.Key != Key.Escape) e.Handled = true;
+                    return;
+                }
+                // Ctrl+H: highlight the selection yellow, or take the highlight off if it's already yellow.
+                if (e.Key != Key.H || Keyboard.Modifiers != ModifierKeys.Control || box.Selection.IsEmpty) return;
+                e.Handled = true;
+                bool on = box.Selection.GetPropertyValue(TextElement.BackgroundProperty) is SolidColorBrush cur
+                          && cur.Color == HighlightColours[0].Color;
+                Highlight(box, on ? null : HighlightColours[0].Color);
+            };
+
+            var delete = SmallButton("\uE74D", "Delete note"); // trash can
             delete.Click += (_, _) => _notes.Delete(n);
+
+            // "⋯": highlighter, text colour and note colour.
+            var more = SmallButton("\uE712", "Highlight, text colour, note colour"); // three dots
+            var menu = new ContextMenu();
+            menu.Items.Add(HighlightSubmenu(box));
+            menu.Items.Add(TextColourSubmenu(box));
+            menu.Items.Add(new Separator());
+            var noteColour = new MenuItem { Header = "Change note colour" };
+            noteColour.Click += (_, _) => _notes.CycleColor(n);
+            menu.Items.Add(noteColour);
+            more.ContextMenu = menu;
+            more.Click += (_, _) => { menu.PlacementTarget = more; menu.IsOpen = true; };
 
             var tools = new StackPanel
             {
                 Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right,
                 Margin = new Thickness(0, -4, -6, 0),
             };
-            tools.Children.Add(colour);
+            tools.Children.Add(lockButton);
+            tools.Children.Add(more);
             tools.Children.Add(delete);
 
             // Tools on top, text filling the rest (so a card dragged taller gives the text the room).
@@ -255,6 +412,25 @@ public partial class MainWindow
                 box.MaxHeight = double.PositiveInfinity;
             }
 
+            // The buttons stay out of the way: invisible until the note is hovered or being typed in.
+            // A locked note keeps its padlock showing, so it's clear why clicks copy instead of editing.
+            void UpdateTools(bool animate)
+            {
+                bool show = card.IsMouseOver || box.IsKeyboardFocusWithin || menu.IsOpen;
+                foreach (UIElement b in tools.Children)
+                {
+                    double to = show || (b == lockButton && n.LockStart != null) ? 1 : 0;
+                    if (animate) Fade(b, to, 160, 0);
+                    else { b.BeginAnimation(OpacityProperty, null); b.Opacity = to; }
+                }
+            }
+            card.MouseEnter += (_, _) => UpdateTools(true);
+            card.MouseLeave += (_, _) => UpdateTools(true);
+            box.IsKeyboardFocusWithinChanged += (_, _) => UpdateTools(true);
+            menu.Closed += (_, _) => UpdateTools(true);
+            lockButton.Click += (_, _) => UpdateTools(false);
+            UpdateTools(false);
+
             var grip = new Thumb
             {
                 Style = (Style)FindResource("Grip"),
@@ -276,7 +452,124 @@ public partial class MainWindow
     private const double MinNoteWidth = 120, MinNoteHeight = 100, MaxNoteHeight = 900;
 
     /// <summary>Dragging a card's corner grip resizes that card; double-click puts it back to automatic.</summary>
-    private void HookNoteGrip(Thumb grip, Border card, TextBox box, Note n)
+    private static readonly Color NoteInkColor = Color.FromRgb(0x1E, 0x1E, 0x1E);
+
+    /// <summary>Text colours, chosen to read well on every note colour.</summary>
+    private static readonly (string Name, Color Color)[] TextColours =
+    {
+        ("Default", NoteInkColor),
+        ("Red", Color.FromRgb(0xD7, 0x26, 0x1E)),
+        ("Orange", Color.FromRgb(0xD9, 0x6A, 0x00)),
+        ("Green", Color.FromRgb(0x1E, 0x8A, 0x3A)),
+        ("Blue", Color.FromRgb(0x1F, 0x5F, 0xD6)),
+        ("Purple", Color.FromRgb(0x8A, 0x2B, 0xC9)),
+    };
+
+    /// <summary>Highlighter colours: strong enough to show on every note colour.</summary>
+    private static readonly (string Name, Color Color)[] HighlightColours =
+    {
+        ("Yellow", Color.FromRgb(0xFF, 0xF0, 0x1F)),
+        ("Green", Color.FromRgb(0x6E, 0xE7, 0x6E)),
+        ("Pink", Color.FromRgb(0xFF, 0x86, 0xC8)),
+        ("Blue", Color.FromRgb(0x76, 0xC5, 0xFF)),
+        ("Orange", Color.FromRgb(0xFF, 0xB0, 0x4A)),
+    };
+
+    /// <summary>Marks the selected text with a background colour that stays (null = remove the highlight).</summary>
+    private static void Highlight(RichTextBox box, Color? color)
+    {
+        if (box.Selection.IsEmpty) return;
+        Brush? brush = null;
+        if (color is { } c) { brush = new SolidColorBrush(c); brush.Freeze(); }
+        box.Selection.ApplyPropertyValue(TextElement.BackgroundProperty, brush);
+    }
+
+    private static MenuItem HighlightSubmenu(RichTextBox box)
+    {
+        var menu = new MenuItem { Header = "Highlight  (Ctrl+H)" };
+        foreach (var (name, color) in HighlightColours)
+        {
+            var item = new MenuItem
+            {
+                Header = name,
+                Icon = new System.Windows.Shapes.Rectangle { Width = 14, Height = 10, RadiusX = 2, RadiusY = 2, Fill = new SolidColorBrush(color) },
+            };
+            item.Click += (_, _) => { Highlight(box, color); box.Focus(); };
+            menu.Items.Add(item);
+        }
+        menu.Items.Add(new Separator());
+        var none = new MenuItem { Header = "Remove highlight" };
+        none.Click += (_, _) => { Highlight(box, null); box.Focus(); };
+        menu.Items.Add(none);
+        return menu;
+    }
+
+    /// <summary>Menu of colours that recolours the box's selected text.</summary>
+    private static MenuItem TextColourSubmenu(RichTextBox box)
+    {
+        var menu = new MenuItem { Header = "Text colour" };
+        foreach (var (name, color) in TextColours)
+        {
+            var brush = new SolidColorBrush(color);
+            brush.Freeze();
+            var item = new MenuItem
+            {
+                Header = name,
+                Icon = new System.Windows.Shapes.Ellipse { Width = 12, Height = 12, Fill = brush },
+            };
+            // The selection stays put while the menu has focus, so it can be coloured from here.
+            item.Click += (_, _) =>
+            {
+                if (box.Selection.IsEmpty) return;
+                box.Selection.ApplyPropertyValue(TextElement.ForegroundProperty, brush);
+                box.Focus();
+            };
+            menu.Items.Add(item);
+        }
+        return menu;
+    }
+
+    /// <summary>Fills the box: the saved formatted text, or the plain text for notes without formatting.</summary>
+    private static void LoadNoteDocument(RichTextBox box, Note n)
+    {
+        var doc = new FlowDocument { PagePadding = new Thickness(0) };
+        box.Document = doc;
+        var all = new TextRange(doc.ContentStart, doc.ContentEnd);
+        if (!string.IsNullOrEmpty(n.Rich))
+        {
+            try
+            {
+                using var ms = new System.IO.MemoryStream(System.Text.Encoding.UTF8.GetBytes(n.Rich));
+                all.Load(ms, DataFormats.Xaml);
+                return;
+            }
+            catch { /* damaged: fall back to the plain text */ }
+        }
+        all.Text = n.Text;
+    }
+
+    /// <summary>The box's plain text (for previews and search) and its formatted text (null when nothing is formatted).</summary>
+    private static (string Text, string? Rich) SaveNoteDocument(RichTextBox box)
+    {
+        var all = new TextRange(box.Document.ContentStart, box.Document.ContentEnd);
+        string text = all.Text.Replace("\r\n", "\n").TrimEnd('\n');
+
+        // Only keep the formatted copy when something is actually bold/italic/underlined.
+        bool formatted = false;
+        for (var p = box.Document.ContentStart; p != null && !formatted; p = p.GetNextContextPosition(LogicalDirection.Forward))
+            if (p.Parent is Inline inline && (inline.FontWeight != FontWeights.Normal
+                || inline.FontStyle != FontStyles.Normal || inline.TextDecorations?.Count > 0
+                || inline.Foreground is SolidColorBrush b && b.Color != NoteInkColor
+                || inline.Background is SolidColorBrush h && h.Color.A > 0))
+                formatted = true;
+        if (!formatted) return (text, null);
+
+        using var ms = new System.IO.MemoryStream();
+        all.Save(ms, DataFormats.Xaml);
+        return (text, System.Text.Encoding.UTF8.GetString(ms.ToArray()));
+    }
+
+    private void HookNoteGrip(Thumb grip, Border card, RichTextBox box, Note n)
     {
         Point start = default;
         Size startSize = default;

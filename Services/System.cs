@@ -286,6 +286,8 @@ internal sealed class AppSettings
     /// <summary>Apps whose notifications Isla ignores (display names).</summary>
     public List<string> MutedApps { get; set; } = new();
     public bool HideNotificationContent { get; set; }
+    /// <summary>While nothing is happening, the closed pill is see-through with three dots.</summary>
+    public bool SeeThroughPill { get; set; } = true;
     /// <summary>Show only chat apps' notifications (WhatsApp, Viber, Messenger).</summary>
     public bool OnlyChatApps { get; set; } = true;
     /// <summary>The user's everyday apps, files and folders on the Apps page, in order.</summary>

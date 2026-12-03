@@ -40,6 +40,9 @@
   <Capabilities>
     <rescap:Capability Name="runFullTrust"/>
     <uap3:Capability Name="userNotificationListener"/>
+    <DeviceCapability Name="location"/>
+    <DeviceCapability Name="wiFiControl"/>
     <DeviceCapability Name="radios"/>
+    <DeviceCapability Name="bluetooth"/>
   </Capabilities>
 </Package>

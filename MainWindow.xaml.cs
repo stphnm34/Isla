@@ -11,7 +11,7 @@ using Microsoft.Win32;
 
 namespace Isla;
 
-public enum Page { Home, Music, Volume, Timer, Notifications, Notes, Reminders, Apps, Settings }
+public enum Page { Home, Music, Volume, Timer, Notifications, Notes, Reminders, Apps, Settings, WiFi, Bluetooth }
 
 /// <summary>
 /// The island. This file: shell (open/close, banners, pages, sizing, dragging, clock, menu).
@@ -59,6 +59,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Island.Background = IslandBrush; // animated to see-through while idle
         _clickWatcher = new ClickWatcher(OnClickAnywhere);
         Closed += (_, _) => _clickWatcher.Dispose();
 
@@ -86,6 +87,7 @@ public partial class MainWindow : Window
 
         InitMusic();
         InitVolume();
+        InitNearby();
 
         _clockTimer.Tick += (_, _) => UpdateClock();
         _collapseTimer.Tick += (_, _) =>
@@ -205,10 +207,27 @@ public partial class MainWindow : Window
     {
         bool banner = !_expanded && _banner != null;
         bool compact = !_expanded && !banner;
+        bool seeThrough = compact && _pillIdle;
         Fade(Compact, compact ? 1 : 0, compact ? 220 : 110, compact ? 140 : 0);
+        // On a see-through pill the clock/date/music sit on the wallpaper: a soft shadow keeps them readable.
+        Compact.Effect = seeThrough ? new System.Windows.Media.Effects.DropShadowEffect
+            { Color = Colors.Black, BlurRadius = 6, ShadowDepth = 0, Opacity = 0.85 } : null;
+        Fade(Dots, seeThrough ? 1 : 0, seeThrough ? 260 : 90, seeThrough ? 160 : 0);
+        // See-through = the island's black at 40% opacity, so it blends into the wallpaper but stays faintly visible.
+        var to = seeThrough ? Color.FromArgb((byte)(0.40 * 255), IslandColor.R, IslandColor.G, IslandColor.B) : IslandColor;
+        IslandBrush.BeginAnimation(SolidColorBrush.ColorProperty,
+            new ColorAnimation(to, TimeSpan.FromMilliseconds(seeThrough ? 320 : 160)) { EasingFunction = new CubicEase() });
         Fade(Banner, banner ? 1 : 0, banner ? 220 : 110, banner ? 120 : 0);
         Fade(Expanded, _expanded ? 1 : 0, _expanded ? 260 : 110, _expanded ? 90 : 0);
     }
+
+    // ===== See-through pill ===============================================
+
+    private static readonly Color IslandColor = Color.FromArgb(0xFA, 0x0B, 0x0B, 0x0C);
+    private readonly SolidColorBrush IslandBrush = new(IslandColor);
+
+    /// <summary>Closed and showing the see-through look (everything still shown, background blended away).</summary>
+    private bool _pillIdle;
 
     // ===== Banners (pop-ups while closed) =================================
 
@@ -288,6 +307,7 @@ public partial class MainWindow : Window
         AppsPage.Visibility = Vis(page == Page.Apps);
         RemindersPage.Visibility = Vis(page == Page.Reminders);
         SettingsPage.Visibility = Vis(page == Page.Settings);
+        NearbyPage.Visibility = Vis(page is Page.WiFi or Page.Bluetooth);
         HomeHeader.Visibility = Vis(page == Page.Home);
         NavBar.Visibility = Vis(page != Page.Home);
         NavTitle.Text = page switch
@@ -300,6 +320,8 @@ public partial class MainWindow : Window
             Page.Apps => "Apps",
             Page.Reminders => "Reminders",
             Page.Settings => "Settings",
+            Page.WiFi => "Wi-Fi",
+            Page.Bluetooth => "Bluetooth",
             _ => "",
         };
 
@@ -318,6 +340,7 @@ public partial class MainWindow : Window
         NavActions.Children.Clear();
         UpdateProgressTimer();
         UpdateAppsTimer();
+        StopNearbyIfHidden();
         if (!_expanded) return;
 
         switch (_page)
@@ -333,6 +356,8 @@ public partial class MainWindow : Window
             case Page.Apps: ShowFavorites(); break;
             case Page.Reminders: BuildReminders(); break;
             case Page.Settings: BuildSettings(); break;
+            case Page.WiFi:
+            case Page.Bluetooth: StartNearby(); break;
         }
     }
 
@@ -374,6 +399,14 @@ public partial class MainWindow : Window
             width = Math.Max(CompactWidth, Math.Ceiling((Compact.DesiredSize.Width + 24) / 10) * 10);
             height = CompactHeight;
             springy = false;
+        }
+
+        // Closed (no pop-up showing): the background blends into the wallpaper.
+        bool idle = !_expanded && _banner == null && _settings.SeeThroughPill;
+        if (idle != _pillIdle)
+        {
+            _pillIdle = idle;
+            UpdateLayers();
         }
 
         AnimateSize(WidthProperty, width, springy, instant);

@@ -7,16 +7,28 @@ phone-style control centre.
 
 ## Features
 
+- **The pill**: shows the time, the date and what's playing. By default it's see-through (40% black) so it
+  blends into your wallpaper, with three small dots underneath to mark it. Switch back to the solid black pill
+  in Settings.
 - **Music**: now playing from any app (Spotify, browsers, Media Player, VLC…), with art, seek bar,
   play/pause, previous/next, shuffle and repeat. Album-coloured glow and visualizer bars in the pill.
+  **Open** (or click the album art) jumps to the player, even to the exact browser tab playing YouTube.
 - **Volume**: master volume and mute, per-app volume, choose which output plays sound (laptop speakers,
   monitor, headphones), and brightness for each screen (laptop panel and DDC/CI monitors).
   Pressing the volume or brightness keys pops up a level bar.
+- **Wi-Fi**: networks nearby, strongest signal first, with signal bars. Click one to connect; a password box
+  opens for new secured networks.
+- **Bluetooth**: devices nearby, strongest signal first. Click a new device to pair it.
 - **Timer & stopwatch**: presets or any length, countdown in the pill, alarm when done.
 - **Reminders**: quick presets or any typed time and day; pops up with snooze when due.
-- **Notifications**: notifications from other apps (Discord, WhatsApp…) shown in the island
-  (installed version only).
+- **Notifications**: WhatsApp, Viber and Messenger messages in the island (or every app's, with a switch in
+  Settings). Messages stay until you dismiss them (installed version only).
 - **Notes**: sticky notes typed straight into the island.
+  - **Bold** (Ctrl+B), italic (Ctrl+I), underline (Ctrl+U), text colours and a highlighter (Ctrl+H), under ⋯
+  - **Lock** a selection: clicks then copy that text instead of clearing it, ready to paste
+  - Import your notes from the Windows **Sticky Notes** app in one click
+  - Drag the page's corner to make it bigger (the notes stretch with it), or resize a single note;
+    **Reset size** puts everything back
 - **Apps**: your everyday apps, files and folders, one click away (drag anything onto the island to add it).
 - **Toggles**: Wi-Fi, Bluetooth, dark mode, mute.
 - Drag it anywhere along the top of any screen; it remembers where. Close on mouse leave or on click outside.
@@ -33,6 +45,9 @@ Get the latest from [Releases](https://github.com/stphnm34/Isla/releases):
 
 Both need the [.NET 8 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/8.0) (x64); the installer
 checks and opens the download page if it's missing.
+
+Windows 11 only shows nearby Wi-Fi networks to apps with location access: allow it for Isla if the Wi-Fi
+list stays empty (Settings › Privacy & security › Location).
 
 ## Requirements
 

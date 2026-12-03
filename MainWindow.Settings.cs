@@ -15,6 +15,7 @@ public partial class MainWindow
         MarkChips(HoverChips, _settings.HoverDelayMs.ToString());
         MarkChips(IdleChips, _settings.MusicIdleMinutes.ToString());
         MarkChips(CloseChips, _settings.CloseOnClickOutside ? "click" : "leave");
+        SeeThroughSwitch.IsChecked = _settings.SeeThroughPill;
 
         // Tiles this PC can show, each with a switch.
         TileSwitches.Children.Clear();
@@ -69,6 +70,13 @@ public partial class MainWindow
     {
         foreach (var chip in chips.Children.OfType<Button>())
             chip.Background = (chip.Tag as string) == selected ? AccentBrush : TileBrush;
+    }
+
+    private void SeeThroughSwitch_Click(object sender, RoutedEventArgs e)
+    {
+        _settings.SeeThroughPill = SeeThroughSwitch.IsChecked == true;
+        _settings.Save();
+        Resize(); // re-checks the idle look (only shows once the island closes)
     }
 
     private async void StartupSwitch_Click(object sender, RoutedEventArgs e)

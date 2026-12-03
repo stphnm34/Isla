@@ -10,7 +10,13 @@ namespace Isla.Services;
 public sealed class Note
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    /// <summary>Plain text (previews, import). The note's formatting, if any, is in Rich.</summary>
     public string Text { get; set; } = "";
+    /// <summary>The text with its bold/italic/underline, as WPF FlowDocument XAML; null = plain.</summary>
+    public string? Rich { get; set; }
+    /// <summary>Locked selection (character positions in Text); null = not locked.</summary>
+    public int? LockStart { get; set; }
+    public int? LockEnd { get; set; }
     /// <summary>Index into NotesService.Colors.</summary>
     public int Color { get; set; }
     public DateTime Updated { get; set; } = DateTime.Now;
@@ -75,10 +81,11 @@ public sealed class NotesService
         Touch();
     }
 
-    public void Edit(Note note, string text)
+    public void Edit(Note note, string text, string? rich = null)
     {
-        if (note.Text == text) return;
+        if (note.Text == text && note.Rich == rich) return;
         note.Text = text;
+        note.Rich = rich;
         note.Updated = DateTime.Now;
         Touch(structural: false);
     }
@@ -88,6 +95,14 @@ public sealed class NotesService
     {
         note.Width = width;
         note.Height = height;
+        Touch(structural: false);
+    }
+
+    /// <summary>Locks a selection on the note (null = unlock).</summary>
+    public void SetLock(Note note, int? start, int? end)
+    {
+        note.LockStart = start;
+        note.LockEnd = end;
         Touch(structural: false);
     }
 
