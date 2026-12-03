@@ -6,6 +6,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Isla.Services;
 
@@ -142,7 +143,7 @@ public partial class MainWindow
         _settings.NotesWidth = Math.Round(Math.Clamp(_gripStartSize.Width + 2 * (now.X - _gripStart.X), DefaultExpandedWidth, maxW));
         _settings.NotesHeight = Math.Round(Math.Clamp(_gripStartSize.Height + (now.Y - _gripStart.Y), MinNotesHeight, maxH));
 
-        ApplyNotesSize();
+        Reflow(ApplyNotesSize); // notes glide into new columns/rows as the page widens
         Resize(instant: true);
     }
 
@@ -150,6 +151,148 @@ public partial class MainWindow
     {
         _settings.Save();
         EndResizeDrag();
+    }
+
+    // ===== Reordering by dragging ==========================================
+    // The list itself captures the mouse (a card can't: it's moved around in the list while dragging,
+    // which would drop its capture). Cards slide into place as the dragged one passes over them.
+
+    private Border? _dragCard;
+    private Note? _dragNote;
+    private Point _dragStart;
+    private bool _dragMoved, _dragHooked;
+
+    private void StartNoteDrag(Border card, Note n, MouseButtonEventArgs e)
+    {
+        if (!_dragHooked)
+        {
+            _dragHooked = true;
+            NotesList.MouseMove += (_, me) => DragNoteTo(me.GetPosition(NotesList));
+            NotesList.MouseLeftButtonUp += (_, _) => NotesList.ReleaseMouseCapture();
+            NotesList.LostMouseCapture += (_, _) => EndNoteDrag();
+        }
+        _dragCard = card;
+        _dragNote = n;
+        _dragStart = e.GetPosition(NotesList);
+        _dragGrab = _dragStart - VisualPosition(card); // where on the card it was picked up
+        _dragMoved = false;
+        _resizingNotes = true; // don't close the island mid-drag
+        _collapseTimer.Stop();
+        NotesList.CaptureMouse();
+    }
+
+    private void DragNoteTo(Point pos)
+    {
+        if (_dragCard == null || _dragNote == null || !NotesList.IsMouseCaptured) return;
+        if (!_dragMoved)
+        {
+            if ((pos - _dragStart).Length < 5) return; // a click, not a drag (yet)
+            _dragMoved = true;
+            Lift(_dragCard, true);
+        }
+
+        // Over another note's spot (where it sits in the layout, not where it's sliding): take that spot.
+        foreach (var other in NotesList.Children.OfType<Border>())
+        {
+            if (other == _dragCard) continue;
+            if (!new Rect((Point)VisualTreeHelper.GetOffset(other), other.RenderSize).Contains(pos)) continue;
+
+            int to = NotesList.Children.IndexOf(other);
+            var card = _dragCard;
+            Reflow(() =>
+            {
+                NotesList.Children.Remove(card);
+                NotesList.Children.Insert(to, card);
+                _notes.Move(_dragNote, to, redraw: false);
+            }, except: card);
+            break;
+        }
+
+        // The dragged note sticks to the cursor, wherever its spot in the list now is.
+        var move = CardTransforms(_dragCard).Move;
+        var slot = VisualTreeHelper.GetOffset(_dragCard);
+        move.BeginAnimation(TranslateTransform.XProperty, null);
+        move.BeginAnimation(TranslateTransform.YProperty, null);
+        move.X = pos.X - _dragGrab.X - slot.X;
+        move.Y = pos.Y - _dragGrab.Y - slot.Y;
+    }
+
+    private Vector _dragGrab;
+
+    /// <summary>
+    /// Makes a layout change (reorder, resize) and lets the notes glide from where they were drawn to their
+    /// new spots, like a sortable grid on a website. <paramref name="except"/> stays put (it follows the mouse).
+    /// </summary>
+    private void Reflow(Action change, Border? except = null)
+    {
+        var cards = NotesList.Children.OfType<Border>().ToList();
+        var before = cards.ToDictionary(c => c, VisualPosition);
+        change();
+        NotesList.UpdateLayout();
+        foreach (var c in NotesList.Children.OfType<Border>())
+            if (c != except && before.TryGetValue(c, out var was)) SlideFrom(c, was);
+    }
+
+    private static (ScaleTransform Scale, TranslateTransform Move) CardTransforms(Border card)
+    {
+        var g = (TransformGroup)card.RenderTransform;
+        return ((ScaleTransform)g.Children[0], (TranslateTransform)g.Children[1]);
+    }
+
+    /// <summary>Where a card is drawn now: its layout spot plus any slide still in progress.</summary>
+    private static Point VisualPosition(Border card)
+    {
+        var offset = VisualTreeHelper.GetOffset(card);
+        var move = CardTransforms(card).Move;
+        return new Point(offset.X + move.X, offset.Y + move.Y);
+    }
+
+    /// <summary>The card has a new layout spot: start it where it was drawn and glide it there.</summary>
+    private static void SlideFrom(Border card, Point was)
+    {
+        var now = VisualTreeHelper.GetOffset(card);
+        var move = CardTransforms(card).Move;
+        double dx = was.X - now.X, dy = was.Y - now.Y;
+        if (Math.Abs(dx) < 0.5 && Math.Abs(dy) < 0.5) return;
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var time = TimeSpan.FromMilliseconds(260);
+        move.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(dx, 0, time) { EasingFunction = ease });
+        move.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(dy, 0, time) { EasingFunction = ease });
+    }
+
+    /// <summary>Picks the card up (a little bigger, shadow, on top) or sets it back down.</summary>
+    private static void Lift(Border card, bool up)
+    {
+        var scale = CardTransforms(card).Scale;
+        var anim = new DoubleAnimation(up ? 1.05 : 1, TimeSpan.FromMilliseconds(up ? 150 : 220))
+        {
+            EasingFunction = up ? new CubicEase { EasingMode = EasingMode.EaseOut }
+                                : new BackEase { Amplitude = 0.4, EasingMode = EasingMode.EaseOut },
+        };
+        scale.BeginAnimation(ScaleTransform.ScaleXProperty, anim);
+        scale.BeginAnimation(ScaleTransform.ScaleYProperty, anim);
+
+        Panel.SetZIndex(card, up ? 10 : 0);
+        var shadow = card.Effect as System.Windows.Media.Effects.DropShadowEffect
+                     ?? new System.Windows.Media.Effects.DropShadowEffect { Color = Colors.Black, ShadowDepth = 6, BlurRadius = 18, Opacity = 0 };
+        card.Effect = shadow;
+        shadow.BeginAnimation(System.Windows.Media.Effects.DropShadowEffect.OpacityProperty,
+            new DoubleAnimation(up ? 0.45 : 0, TimeSpan.FromMilliseconds(up ? 150 : 220)));
+    }
+
+    private void EndNoteDrag()
+    {
+        if (_dragCard == null) return;
+        if (_dragMoved)
+        {
+            Lift(_dragCard, false);
+            SlideFrom(_dragCard, VisualPosition(_dragCard)); // glide from the cursor into its spot
+        }
+        bool moved = _dragMoved;
+        _dragCard = null;
+        _dragNote = null;
+        EndResizeDrag();
+        if (moved) UpdateNotesTile(); // the first note is the tile's preview
     }
 
     // ===== Keeping a selection while the island is closed =================
@@ -377,6 +520,19 @@ public partial class MainWindow
             var noteColour = new MenuItem { Header = "Change note colour" };
             noteColour.Click += (_, _) => _notes.CycleColor(n);
             menu.Items.Add(noteColour);
+            menu.Items.Add(new Separator());
+            var toFirst = new MenuItem { Header = "Move to first" };
+            toFirst.Click += (_, _) => _notes.Move(n, 0, redraw: true);
+            var toLast = new MenuItem { Header = "Move to last" };
+            toLast.Click += (_, _) => _notes.Move(n, _notes.Notes.Count - 1, redraw: true);
+            menu.Items.Add(toFirst);
+            menu.Items.Add(toLast);
+            menu.Opened += (_, _) =>
+            {
+                int i = _notes.Notes.IndexOf(n);
+                toFirst.IsEnabled = i > 0;
+                toLast.IsEnabled = i < _notes.Notes.Count - 1;
+            };
             more.ContextMenu = menu;
             more.Click += (_, _) => { menu.PlacementTarget = more; menu.IsOpen = true; };
 
@@ -397,6 +553,21 @@ public partial class MainWindow
             content.Children.Add(tools);
             content.Children.Add(box);
 
+            // Drag handle (top-left): drag the note to another note's place to reorder.
+            var handle = new Border
+            {
+                Background = Brushes.Transparent, Width = 26, Height = 22, Cursor = Cursors.SizeAll,
+                HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(-6, -3, 0, 0), ToolTip = "Drag to reorder",
+                Child = new TextBlock
+                {
+                    Text = "", // gripper
+                    Style = (Style)FindResource("TileIcon"), FontSize = 12,
+                    Foreground = new SolidColorBrush(Color.FromArgb(0x80, 0, 0, 0)),
+                },
+            };
+            content.Children.Add(handle);
+
             var card = new Border
             {
                 Margin = new Thickness(4),
@@ -405,6 +576,9 @@ public partial class MainWindow
                 Background = (Brush)new BrushConverter().ConvertFromString(NotesService.Colors[n.Color % NotesService.Colors.Length])!,
                 Child = content,
                 Tag = box,
+                // Scale (lift while dragged) + translate (slide to a new place): see the drag code.
+                RenderTransformOrigin = new Point(0.5, 0.5),
+                RenderTransform = new TransformGroup { Children = { new ScaleTransform(), new TranslateTransform() } },
             };
             if (n.Height is { } h)
             {
@@ -417,7 +591,7 @@ public partial class MainWindow
             void UpdateTools(bool animate)
             {
                 bool show = card.IsMouseOver || box.IsKeyboardFocusWithin || menu.IsOpen;
-                foreach (UIElement b in tools.Children)
+                foreach (UIElement b in tools.Children.Cast<UIElement>().Append(handle))
                 {
                     double to = show || (b == lockButton && n.LockStart != null) ? 1 : 0;
                     if (animate) Fade(b, to, 160, 0);
@@ -429,6 +603,7 @@ public partial class MainWindow
             box.IsKeyboardFocusWithinChanged += (_, _) => UpdateTools(true);
             menu.Closed += (_, _) => UpdateTools(true);
             lockButton.Click += (_, _) => UpdateTools(false);
+            handle.MouseLeftButtonDown += (_, e) => { e.Handled = true; StartNoteDrag(card, n, e); };
             UpdateTools(false);
 
             var grip = new Thumb
@@ -587,8 +762,7 @@ public partial class MainWindow
             double maxW = Math.Max(MinNoteWidth, NotesListWidth - 8);
             n.Width = Math.Round(Math.Clamp(startSize.Width + now.X - start.X, MinNoteWidth, maxW));
             n.Height = Math.Round(Math.Clamp(startSize.Height + now.Y - start.Y, MinNoteHeight, MaxNoteHeight));
-            card.Width = n.Width.Value;
-            card.Height = n.Height.Value;
+            Reflow(() => { card.Width = n.Width.Value; card.Height = n.Height.Value; }, except: card);
             box.MaxHeight = double.PositiveInfinity;
             Resize(instant: true);
         };
@@ -601,7 +775,7 @@ public partial class MainWindow
         {
             e.Handled = true;
             _notes.SetSize(n, null, null);
-            LayoutNoteCards(); // back to following the page
+            Reflow(LayoutNoteCards); // back to following the page; the others glide into place
             RefreshNotesActions();
             Resize();
         };

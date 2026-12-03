@@ -29,6 +29,8 @@ phone-style control centre.
   - Import your notes from the Windows **Sticky Notes** app in one click
   - Drag the page's corner to make it bigger (the notes stretch with it), or resize a single note;
     **Reset size** puts everything back
+  - **Reorder** by dragging a note by its grip: it follows the cursor and the others slide out of the way,
+    like a sortable grid on a website (or use ⋯ › Move to first / last)
 - **Apps**: your everyday apps, files and folders, one click away (drag anything onto the island to add it).
 - **Toggles**: Wi-Fi, Bluetooth, dark mode, mute.
 - Drag it anywhere along the top of any screen; it remembers where. Close on mouse leave or on click outside.

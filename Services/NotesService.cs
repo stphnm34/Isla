@@ -115,6 +115,18 @@ public sealed class NotesService
         Touch(structural: false);
     }
 
+    /// <summary>Moves a note to a new place in the list (0 = first). redraw: rebuild the cards
+    /// (false while dragging, where the UI has already moved the card itself).</summary>
+    public void Move(Note note, int index, bool redraw)
+    {
+        int from = Notes.IndexOf(note);
+        index = Math.Clamp(index, 0, Notes.Count - 1);
+        if (from < 0 || from == index) return;
+        Notes.RemoveAt(from);
+        Notes.Insert(index, note);
+        Touch(structural: redraw);
+    }
+
     public void CycleColor(Note note)
     {
         note.Color = (note.Color + 1) % Colors.Length;
