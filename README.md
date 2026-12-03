@@ -24,7 +24,12 @@ phone-style control centre.
 - **Notifications**: WhatsApp, Viber and Messenger messages in the island (or every app's, with a switch in
   Settings). Messages stay until you dismiss them (installed version only).
 - **Notes**: sticky notes typed straight into the island.
-  - **Bold** (Ctrl+B), italic (Ctrl+I), underline (Ctrl+U), text colours and a highlighter (Ctrl+H), under ⋯
+  - **Checklists** (Ctrl+L): tick a ☐ and the line is crossed out and moves below the ones still to do
+  - **Search** across all notes, **pin** important notes to the top, and set a **reminder** from a note
+  - **Bold** (Ctrl+B), italic (Ctrl+I), underline (Ctrl+U), strikethrough (Ctrl+T), bullets (Ctrl+Shift+L),
+    text colours and a highlighter (Ctrl+H), under ⋯
+  - Deleted by mistake? **Undo**, or restore it from **Recently deleted** for 30 days
+  - **Back up** and restore your notes, or export them as text
   - **Lock** a selection: clicks then copy that text instead of clearing it, ready to paste
   - Import your notes from the Windows **Sticky Notes** app in one click
   - Drag the page's corner to make it bigger (the notes stretch with it), or resize a single note;

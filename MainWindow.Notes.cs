@@ -32,6 +32,8 @@ public partial class MainWindow
 
     private void NotesTile_Click(object sender, RoutedEventArgs e)
     {
+        _showingDeleted = false;
+        NotesSearch.Text = "";
         ShowPage(Page.Notes);
         if (_notes.Notes.Count == 0) AddNote();
     }
@@ -97,7 +99,8 @@ public partial class MainWindow
         // Once the page has been stretched taller, the rows share its height, so the notes grow with it
         // (down to their normal size: with many notes the list scrolls as before).
         var cards = NotesList.Children.OfType<Border>().ToList();
-        int rows = Math.Max(1, (cards.Count + cols - 1) / cols);
+        int visible = cards.Count(c => c.Visibility == Visibility.Visible); // (search hides some)
+        int rows = Math.Max(1, (visible + cols - 1) / cols);
         double? cardHeight = _settings.NotesHeight is { } pageHeight
             && Math.Floor(pageHeight / rows) - 8 is var fill && fill >= MinNoteHeight ? fill : null;
 
@@ -194,7 +197,9 @@ public partial class MainWindow
         // Over another note's spot (where it sits in the layout, not where it's sliding): take that spot.
         foreach (var other in NotesList.Children.OfType<Border>())
         {
-            if (other == _dragCard) continue;
+            if (other == _dragCard || other.Visibility != Visibility.Visible) continue;
+            // Pinned notes reorder among themselves, the others below them.
+            if (((other.Tag as RichTextBox)?.Tag as Note)?.Pinned != _dragNote.Pinned) continue;
             if (!new Rect((Point)VisualTreeHelper.GetOffset(other), other.RenderSize).Contains(pos)) continue;
 
             int to = NotesList.Children.IndexOf(other);
@@ -430,7 +435,7 @@ public partial class MainWindow
         if (button == null) return;
         button.Content = status;
         var reset = new DispatcherTimer { Interval = System.TimeSpan.FromSeconds(3) };
-        reset.Tick += (_, _) => { reset.Stop(); button.Content = "Import"; };
+        reset.Tick += (_, _) => { reset.Stop(); button.Content = "⋯"; };
         reset.Start();
     }
 
@@ -438,7 +443,20 @@ public partial class MainWindow
     {
         AddNotesActions();
 
+        // Recently deleted replaces the notes (and their search) while it's open.
+        NavTitle.Text = _showingDeleted ? "Recently deleted" : "Notes";
+        DeletedView.Visibility = Vis(_showingDeleted);
+        NotesSearchBar.Visibility = Vis(!_showingDeleted && _notes.Notes.Count > 1);
+        NotesScroll.Visibility = Vis(!_showingDeleted);
+        NotesGrip.Visibility = Vis(!_showingDeleted);
         NotesList.Children.Clear();
+        if (_showingDeleted)
+        {
+            NotesEmpty.Visibility = Visibility.Collapsed;
+            BuildDeleted();
+            if (_expanded) Resize();
+            return;
+        }
         NotesEmpty.Visibility = Vis(_notes.Notes.Count == 0);
 
         foreach (var note in _notes.Notes)
@@ -480,7 +498,12 @@ public partial class MainWindow
 
             box.PreviewMouseLeftButtonDown += (_, e) =>
             {
-                if (n.LockStart == null) { BeginTyping(); return; }
+                if (n.LockStart == null)
+                {
+                    if (TryTickAt(box, e.GetPosition(box))) { e.Handled = true; return; } // a checklist box
+                    BeginTyping();
+                    return;
+                }
                 e.Handled = true; // locked: the click mustn't move the selection
                 CopyLocked(box, n, lockButton);
             };
@@ -500,6 +523,11 @@ public partial class MainWindow
                     if (!copy && e.Key != Key.Escape) e.Handled = true;
                     return;
                 }
+                // Ctrl+T strikethrough, Ctrl+L checklist, Enter continues a checklist.
+                // (Ctrl+Shift+L bullets is built into the text box.)
+                if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.T) { e.Handled = true; ToggleStrikethrough(box); return; }
+                if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.L) { e.Handled = true; ToggleChecklist(box); return; }
+                if (Keyboard.Modifiers == ModifierKeys.None && e.Key == Key.Enter && ChecklistEnter(box)) { e.Handled = true; return; }
                 // Ctrl+H: highlight the selection yellow, or take the highlight off if it's already yellow.
                 if (e.Key != Key.H || Keyboard.Modifiers != ModifierKeys.Control || box.Selection.IsEmpty) return;
                 e.Handled = true;
@@ -509,29 +537,44 @@ public partial class MainWindow
             };
 
             var delete = SmallButton("\uE74D", "Delete note"); // trash can
-            delete.Click += (_, _) => _notes.Delete(n);
+            delete.Click += (_, _) => DeleteNote(n);
 
-            // "⋯": highlighter, text colour and note colour.
-            var more = SmallButton("\uE712", "Highlight, text colour, note colour"); // three dots
+            // Pin: keeps the note at the top. Stays visible on a pinned note.
+            var pinButton = SmallButton(n.Pinned ? "\uE77A" : "\uE718", n.Pinned ? "Unpin" : "Pin to the top"); // unpin / pin
+            if (n.Pinned) pinButton.Foreground = new SolidColorBrush(Color.FromRgb(0x1F, 0x5F, 0xD6));
+            pinButton.Click += (_, _) => _notes.SetPinned(n, !n.Pinned);
+
+            // "⋯": formatting, checklist, reminder, colours, order.
+            var more = SmallButton("\uE712", "Format, checklist, remind me, colour"); // three dots
             var menu = new ContextMenu();
             menu.Items.Add(HighlightSubmenu(box));
             menu.Items.Add(TextColourSubmenu(box));
+            menu.Items.Add(MenuItem("Strikethrough  (Ctrl+T)", () => { ToggleStrikethrough(box); box.Focus(); }, true));
+            menu.Items.Add(MenuItem("Bulleted list  (Ctrl+Shift+L)", () => { ToggleBullets(box); box.Focus(); }, true));
+            menu.Items.Add(MenuItem("Checklist  (Ctrl+L)", () => { BeginTyping(); box.Focus(); ToggleChecklist(box); }, true));
+            menu.Items.Add(new Separator());
+            menu.Items.Add(RemindSubmenu(n, more));
+            menu.Items.Add(MenuItem("Copy as plain text", () =>
+            {
+                try { Clipboard.SetText(n.Text); Flash(more, "\uE73E", "Copied"); } catch { }
+            }, true));
             menu.Items.Add(new Separator());
             var noteColour = new MenuItem { Header = "Change note colour" };
             noteColour.Click += (_, _) => _notes.CycleColor(n);
             menu.Items.Add(noteColour);
             menu.Items.Add(new Separator());
             var toFirst = new MenuItem { Header = "Move to first" };
-            toFirst.Click += (_, _) => _notes.Move(n, 0, redraw: true);
+            toFirst.Click += (_, _) => _notes.Move(n, 0, redraw: true); // (kept within its group by Move)
             var toLast = new MenuItem { Header = "Move to last" };
             toLast.Click += (_, _) => _notes.Move(n, _notes.Notes.Count - 1, redraw: true);
             menu.Items.Add(toFirst);
             menu.Items.Add(toLast);
             menu.Opened += (_, _) =>
             {
-                int i = _notes.Notes.IndexOf(n);
-                toFirst.IsEnabled = i > 0;
-                toLast.IsEnabled = i < _notes.Notes.Count - 1;
+                // Within its group: pinned notes among the pinned, the others below them.
+                var group = _notes.Notes.Where(o => o.Pinned == n.Pinned).ToList();
+                toFirst.IsEnabled = group.IndexOf(n) > 0;
+                toLast.IsEnabled = group.IndexOf(n) < group.Count - 1;
             };
             more.ContextMenu = menu;
             more.Click += (_, _) => { menu.PlacementTarget = more; menu.IsOpen = true; };
@@ -541,6 +584,7 @@ public partial class MainWindow
                 Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right,
                 Margin = new Thickness(0, -4, -6, 0),
             };
+            tools.Children.Add(pinButton);
             tools.Children.Add(lockButton);
             tools.Children.Add(more);
             tools.Children.Add(delete);
@@ -593,7 +637,7 @@ public partial class MainWindow
                 bool show = card.IsMouseOver || box.IsKeyboardFocusWithin || menu.IsOpen;
                 foreach (UIElement b in tools.Children.Cast<UIElement>().Append(handle))
                 {
-                    double to = show || (b == lockButton && n.LockStart != null) ? 1 : 0;
+                    double to = show || (b == lockButton && n.LockStart != null) || (b == pinButton && n.Pinned) ? 1 : 0;
                     if (animate) Fade(b, to, 160, 0);
                     else { b.BeginAnimation(OpacityProperty, null); b.Opacity = to; }
                 }
@@ -621,7 +665,7 @@ public partial class MainWindow
 
             NotesList.Children.Add(card);
         }
-        LayoutNoteCards();
+        ApplyNotesSearch(); // hides non-matching notes and lays the cards out
     }
 
     private const double MinNoteWidth = 120, MinNoteHeight = 100, MaxNoteHeight = 900;
@@ -737,6 +781,7 @@ public partial class MainWindow
                 || inline.Foreground is SolidColorBrush b && b.Color != NoteInkColor
                 || inline.Background is SolidColorBrush h && h.Color.A > 0))
                 formatted = true;
+        if (box.Document.Blocks.OfType<List>().Any()) formatted = true; // bullets
         if (!formatted) return (text, null);
 
         using var ms = new System.IO.MemoryStream();
@@ -796,23 +841,8 @@ public partial class MainWindow
         Resize();
     }
 
-    /// <summary>Shows or hides the Reset button after a drag, without rebuilding the cards.</summary>
-    private void RefreshNotesActions()
-    {
-        if (_expanded && _page == Page.Notes && NotesResized != NavActions.Children.Count > 2)
-            AddNotesActions();
-    }
-
-    /// <summary>The Notes page's header buttons: + New, Import, and Reset size while anything is resized.</summary>
-    private void AddNotesActions()
-    {
-        NavActions.Children.Clear();
-        AddNavAction("+ New", (_, _) => AddNote());
-        _importButton = AddNavAction("Import", (_, _) => ImportStickyNotes());
-        _importButton.ToolTip = "Import notes from Windows Sticky Notes";
-        if (NotesResized)
-            AddNavAction("Reset size", (_, _) => ResetNotesSize()).ToolTip = "Put the page and every note back to the default size";
-    }
+    /// <summary>(Reset size lives in the header's ⋯ menu, which is built when opened: nothing to refresh.)</summary>
+    private void RefreshNotesActions() { }
 
     private void NotesGrip_DoubleClick(object sender, MouseButtonEventArgs e)
     {

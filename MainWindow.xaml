@@ -647,11 +647,46 @@
 
                         <!-- ===== Sticky notes ===== -->
                         <StackPanel x:Name="NotesPage" Visibility="Collapsed">
+                            <!-- Search -->
+                            <Border x:Name="NotesSearchBar" CornerRadius="12" Background="#16FFFFFF" Padding="12,6" Margin="0,0,0,8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="24"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="&#xE721;" FontFamily="{StaticResource Icons}" FontSize="13"
+                                               Foreground="{StaticResource Dim}" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="NotesSearchHint" Grid.Column="1" Text="Search notes" FontSize="13"
+                                               Foreground="#66FFFFFF" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                                    <TextBox x:Name="NotesSearch" Grid.Column="1" FontSize="13" Foreground="White" CaretBrush="White"
+                                             Background="Transparent" BorderThickness="0" Padding="0" VerticalAlignment="Center"
+                                             PreviewMouseLeftButtonDown="NotesSearch_MouseDown" TextChanged="NotesSearch_TextChanged"
+                                             KeyDown="NotesSearch_KeyDown"/>
+                                    <TextBlock x:Name="NotesSearchCount" Grid.Column="2" FontSize="11" Foreground="{StaticResource Dim}"
+                                               VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                </Grid>
+                            </Border>
+                            <!-- "Note deleted · Undo" for a few seconds after deleting -->
+                            <Border x:Name="NotesUndoBar" CornerRadius="12" Background="#2A2A2E" Padding="12,4,4,4" Margin="0,0,0,8"
+                                    Visibility="Collapsed">
+                                <Grid>
+                                    <TextBlock x:Name="NotesUndoText" Text="Note deleted" FontSize="13" VerticalAlignment="Center"/>
+                                    <Button x:Name="NotesUndoButton" Style="{StaticResource Chip}" Content="Undo" Margin="0"
+                                            HorizontalAlignment="Right" Click="NotesUndo_Click"/>
+                                </Grid>
+                            </Border>
                             <ScrollViewer x:Name="NotesScroll" MaxHeight="400" VerticalScrollBarVisibility="Hidden">
                                 <WrapPanel x:Name="NotesList" Margin="-4,-4,-4,0"/>
                             </ScrollViewer>
                             <TextBlock x:Name="NotesEmpty" Text="No notes yet. Press + to add one." FontSize="12"
                                        Foreground="#80FFFFFF" HorizontalAlignment="Center" Margin="0,18,0,22"/>
+                            <!-- Recently deleted -->
+                            <StackPanel x:Name="DeletedView" Visibility="Collapsed">
+                                <TextBlock x:Name="DeletedHint" FontSize="12" Foreground="#80FFFFFF" TextWrapping="Wrap" Margin="6,0,6,8"
+                                           Text="Deleted notes are kept here for 30 days."/>
+                                <ScrollViewer MaxHeight="400" VerticalScrollBarVisibility="Hidden">
+                                    <StackPanel x:Name="DeletedList"/>
+                                </ScrollViewer>
+                            </StackPanel>
                             <!-- Drag to resize the notes page -->
                             <Thumb x:Name="NotesGrip" Style="{StaticResource Grip}" HorizontalAlignment="Right" Margin="0,0,-8,-8"
                                    Foreground="#73FFFFFF" ToolTip="Drag to resize · double-click to reset"
