@@ -205,6 +205,23 @@
             <Setter Property="Margin" Value="6,6,0,6"/>
         </Style>
 
+        <!-- Diagonal resize grip (Foreground = line colour) -->
+        <Style x:Key="Grip" TargetType="Thumb">
+            <Setter Property="Width" Value="18"/>
+            <Setter Property="Height" Value="18"/>
+            <Setter Property="Cursor" Value="SizeNWSE"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Thumb">
+                        <Grid Background="Transparent">
+                            <Path Stroke="{TemplateBinding Foreground}" StrokeThickness="1.5" StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round" Data="M15,6 L6,15 M15,11 L11,15"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="TileIcon" TargetType="TextBlock">
             <Setter Property="FontFamily" Value="{StaticResource Icons}"/>
             <Setter Property="FontSize" Value="16"/>
@@ -617,11 +634,16 @@
 
                         <!-- ===== Sticky notes ===== -->
                         <StackPanel x:Name="NotesPage" Visibility="Collapsed">
-                            <ScrollViewer MaxHeight="400" VerticalScrollBarVisibility="Hidden">
+                            <ScrollViewer x:Name="NotesScroll" MaxHeight="400" VerticalScrollBarVisibility="Hidden">
                                 <WrapPanel x:Name="NotesList" Margin="-4,-4,-4,0"/>
                             </ScrollViewer>
                             <TextBlock x:Name="NotesEmpty" Text="No notes yet. Press + to add one." FontSize="12"
                                        Foreground="#80FFFFFF" HorizontalAlignment="Center" Margin="0,18,0,22"/>
+                            <!-- Drag to resize the notes page -->
+                            <Thumb x:Name="NotesGrip" Style="{StaticResource Grip}" HorizontalAlignment="Right" Margin="0,0,-8,-8"
+                                   Foreground="#73FFFFFF" ToolTip="Drag to resize · double-click to reset"
+                                   MouseDoubleClick="NotesGrip_DoubleClick" DragStarted="NotesGrip_DragStarted"
+                                   DragDelta="NotesGrip_DragDelta" DragCompleted="NotesGrip_DragCompleted"/>
                         </StackPanel>
 
                         <!-- ===== Reminders ===== -->

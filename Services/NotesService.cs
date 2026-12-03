@@ -14,6 +14,11 @@ public sealed class Note
     /// <summary>Index into NotesService.Colors.</summary>
     public int Color { get; set; }
     public DateTime Updated { get; set; } = DateTime.Now;
+    /// <summary>Id of the Windows Sticky Note this was imported from, so it isn't imported twice.</summary>
+    public string? StickyId { get; set; }
+    /// <summary>Size the card was dragged to; null = fits the column / its text.</summary>
+    public double? Width { get; set; }
+    public double? Height { get; set; }
 }
 
 /// <summary>Sticky notes, saved in %AppData%\Isla\notes.json (a moment after typing stops).</summary>
@@ -53,6 +58,17 @@ public sealed class NotesService
         return note;
     }
 
+    /// <summary>Adds the imported notes not already here (newest on top). Returns how many were added.</summary>
+    public int Import(IEnumerable<Note> imported)
+    {
+        var known = Notes.Select(n => n.StickyId).Where(id => id != null).ToHashSet();
+        var fresh = imported.Where(n => n.StickyId == null || !known.Contains(n.StickyId)).ToList();
+        if (fresh.Count == 0) return 0;
+        Notes.InsertRange(0, fresh);
+        Touch();
+        return fresh.Count;
+    }
+
     public void Delete(Note note)
     {
         Notes.Remove(note);
@@ -64,6 +80,23 @@ public sealed class NotesService
         if (note.Text == text) return;
         note.Text = text;
         note.Updated = DateTime.Now;
+        Touch(structural: false);
+    }
+
+    /// <summary>Saves a card's size (null = back to automatic). The UI has already applied it.</summary>
+    public void SetSize(Note note, double? width, double? height)
+    {
+        note.Width = width;
+        note.Height = height;
+        Touch(structural: false);
+    }
+
+    public bool AnyResized => Notes.Any(n => n.Width != null || n.Height != null);
+
+    /// <summary>Puts every card back to its automatic size.</summary>
+    public void ResetSizes()
+    {
+        foreach (var n in Notes) { n.Width = null; n.Height = null; }
         Touch(structural: false);
     }
 

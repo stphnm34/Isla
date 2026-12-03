@@ -187,7 +187,7 @@ public partial class MainWindow
     private static void Compose(string path, params BitmapSource[] cards)
     {
         const double gap = 36, pad = 56;
-        double cardW = ExpandedWidth, maxH = cards.Max(c => c.PixelHeight / Scale);
+        double cardW = DefaultExpandedWidth, maxH = cards.Max(c => c.PixelHeight / Scale);
         double width = pad * 2 + cards.Length * cardW + (cards.Length - 1) * gap, height = pad * 2 + maxH;
 
         var visual = new DrawingVisual();

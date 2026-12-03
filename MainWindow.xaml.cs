@@ -21,7 +21,9 @@ public partial class MainWindow : Window
 {
     private const double CompactWidth = 200;
     private const double CompactHeight = 36;
-    private const double ExpandedWidth = 420;
+    private const double DefaultExpandedWidth = 420;
+    /// <summary>The open card's width: the Notes page can be dragged wider.</summary>
+    private double ExpandedWidth => _page == Page.Notes ? NotesWidth : DefaultExpandedWidth;
     private const double MaxCornerRadius = 30;
     private const double CenterSnap = 30;
 
@@ -90,7 +92,7 @@ public partial class MainWindow : Window
         {
             _collapseTimer.Stop();
             // In "click outside" mode only a click closes it (see OnClickAnywhere).
-            if (!_pinned && !_typing && !_seeking && !Island.IsMouseOver && !_settings.CloseOnClickOutside)
+            if (!_pinned && !_typing && !_seeking && !_resizingNotes && !Island.IsMouseOver && !_settings.CloseOnClickOutside)
                 SetExpanded(false);
         };
         _hoverTimer.Tick += (_, _) =>
@@ -109,6 +111,7 @@ public partial class MainWindow : Window
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
+        ApplyNotesSize();
         PositionWindow();
         BuildBars();
         UpdateClock();
@@ -147,7 +150,7 @@ public partial class MainWindow : Window
     private void Island_MouseLeave(object sender, MouseEventArgs e)
     {
         _hoverTimer.Stop();
-        if (!_pinned && !_seeking && !_typing) _collapseTimer.Start();
+        if (!_pinned && !_seeking && !_typing && !_resizingNotes) _collapseTimer.Start();
     }
 
     /// <summary>Opens the card on the right page: a ringing timer or the banner's page, else Home.</summary>
@@ -348,12 +351,13 @@ public partial class MainWindow : Window
 
     private double _targetWidth = CompactWidth, _targetHeight = CompactHeight;
 
-    private void Resize()
+    private void Resize(bool instant = false)
     {
         double width, height;
         bool springy = true;
         if (_expanded)
         {
+            Expanded.Width = ExpandedWidth;
             Expanded.Measure(new Size(ExpandedWidth, double.PositiveInfinity));
             width = ExpandedWidth;
             height = Math.Ceiling(Expanded.DesiredSize.Height);
@@ -372,8 +376,8 @@ public partial class MainWindow : Window
             springy = false;
         }
 
-        AnimateSize(WidthProperty, width, springy);
-        AnimateSize(HeightProperty, height, springy);
+        AnimateSize(WidthProperty, width, springy, instant);
+        AnimateSize(HeightProperty, height, springy, instant);
     }
 
     private void Expanded_SizeChanged(object sender, SizeChangedEventArgs e)
@@ -381,12 +385,19 @@ public partial class MainWindow : Window
         if (_expanded) Resize();
     }
 
-    private void AnimateSize(DependencyProperty dp, double to, bool springy)
+    private void AnimateSize(DependencyProperty dp, double to, bool springy, bool instant = false)
     {
         // Skip restarting an animation that's already heading to the same place.
         ref double target = ref (dp == WidthProperty ? ref _targetWidth : ref _targetHeight);
         if (Math.Abs(target - to) < 0.5) return;
         target = to;
+
+        if (instant) // following the mouse: no easing, or the edge lags behind the cursor
+        {
+            Island.BeginAnimation(dp, null);
+            Island.SetValue(dp, to);
+            return;
+        }
 
         IEasingFunction ease = springy
             ? new BackEase { Amplitude = 0.3, EasingMode = EasingMode.EaseOut }

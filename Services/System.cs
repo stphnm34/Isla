@@ -288,6 +288,9 @@ internal sealed class AppSettings
     public bool HideNotificationContent { get; set; }
     /// <summary>The user's everyday apps, files and folders on the Apps page, in order.</summary>
     public List<FavoriteApp> Favorites { get; set; } = new();
+    /// <summary>Size the Notes page was dragged to; null = the standard size.</summary>
+    public double? NotesWidth { get; set; }
+    public double? NotesHeight { get; set; }
 
     private static AppSettings Load()
     {
