@@ -421,6 +421,7 @@ public partial class MainWindow
             else
             {
                 var found = await System.Threading.Tasks.Task.Run(StickyNotesImporter.Read);
+                foreach (var n in found.Where(n => HasStickyCodes(n.Text))) ApplyStickyCodes(n, edit: false);
                 int added = _notes.Import(found); // raises Changed → BuildNotes (new button)
                 status = added > 0 ? $"Imported {added}" : found.Count > 0 ? "Already imported" : "No notes found";
             }

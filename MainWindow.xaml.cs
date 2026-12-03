@@ -80,6 +80,7 @@ public partial class MainWindow : Window
         _timer.Finished += OnTimerFinished;
         _notifications.Changed += () => { UpdateTiles(); UpdateNotifications(); };
         _notifications.Arrived += OnNotification;
+        try { RepairStickyNotes(); } catch { /* never block startup over this */ }
         _notes.Changed += OnNotesChanged;
         _reminders.Changed += OnRemindersChanged;
         _reminders.Fired += OnReminderFired;

@@ -123,6 +123,19 @@ public partial class MainWindow
         enc.Frames.Add(BitmapFrame.Create(bmp));
         using (var f = File.Create(Path.Combine(dir, "checklist.png"))) enc.Save(f);
 
+        // Sticky Notes codes become formatting.
+        var sticky = new Note { Text = "\\b WALL RACK A\\b0  - shelf\n\\l - one\n- two\n\\l0 end \\i x\\i0  C:\\\\Users" };
+        Check("sticky codes found", HasStickyCodes(sticky.Text) && !HasStickyCodes("C:\\Users\\me\\temp"));
+        ApplyStickyCodes(sticky, edit: false);
+        Check("sticky text clean", sticky.Text == "WALL RACK A - shelf\n- one\n- two\nend x C:\\Users", sticky.Text.Replace("\n", " | "));
+        var box5 = new RichTextBox();
+        LoadNoteDocument(box5, sticky);
+        var all5 = new TextRange(box5.Document.ContentStart, box5.Document.ContentEnd);
+        var boldRun = AllParagraphs(box5.Document.Blocks).First().Inlines.OfType<Run>().FirstOrDefault(r => r.Text.Contains("WALL"));
+        var shelfRun = AllParagraphs(box5.Document.Blocks).First().Inlines.OfType<Run>().FirstOrDefault(r => r.Text.Contains("shelf"));
+        Check("sticky bold kept", sticky.Rich != null && boldRun?.FontWeight == FontWeights.Bold && shelfRun?.FontWeight != FontWeights.Bold,
+            $"{boldRun?.FontWeight} / {shelfRun?.FontWeight}");
+
         File.WriteAllLines(Path.Combine(dir, "results.txt"), log);
     }
 }
