@@ -32,7 +32,9 @@ public partial class MainWindow
         bool hide = _settings.HideNotificationContent;
         ShowMessage(n.Icon, "", Brushes.White, $"{n.App} · now",
             hide ? n.App : n.Title, hide ? "New message" : n.Body, Page.Notifications,
-            duration: null); // stays until the user hovers it (which opens the list)
+            // Closes by itself after the chosen time (the unread badge stays on the pill);
+            // 0 = stays until the user hovers it (which opens the list).
+            duration: _settings.NotificationSeconds > 0 ? TimeSpan.FromSeconds(_settings.NotificationSeconds) : null);
     }
 
     private void NotifTile_Click(object sender, RoutedEventArgs e) => ShowPage(Page.Notifications);

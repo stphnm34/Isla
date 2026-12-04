@@ -883,6 +883,13 @@
                                                   Content="Only WhatsApp, Viber and Messenger" Click="ChatOnlySwitch_Click"/>
                                         <CheckBox x:Name="HideContentSwitch" Style="{StaticResource Switch}"
                                                   Content="Hide message text" Click="HideContentSwitch_Click"/>
+                                        <TextBlock Text="Show each notification for" FontSize="13" Margin="2,8,0,4"/>
+                                        <WrapPanel x:Name="NotifTimeChips" Margin="-3,0,0,0">
+                                            <Button Style="{StaticResource Chip}" Content="3 sec" Tag="3" Click="NotifTimeChip_Click"/>
+                                            <Button Style="{StaticResource Chip}" Content="5 sec" Tag="5" Click="NotifTimeChip_Click"/>
+                                            <Button Style="{StaticResource Chip}" Content="10 sec" Tag="10" Click="NotifTimeChip_Click"/>
+                                            <Button Style="{StaticResource Chip}" Content="Until I hover" Tag="0" Click="NotifTimeChip_Click"/>
+                                        </WrapPanel>
                                         <TextBlock x:Name="MutedHeader" Text="Muted apps (right-click a notification to mute its app)"
                                                    FontSize="12" Foreground="#99FFFFFF" TextWrapping="Wrap" Margin="2,8,0,4"/>
                                         <WrapPanel x:Name="MutedList" Margin="-3,0,0,0"/>

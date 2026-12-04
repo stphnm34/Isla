@@ -47,6 +47,7 @@ public partial class MainWindow
             : "Notifications work in the installed version of Isla (run build-package.ps1).";
         HideContentSwitch.IsChecked = _settings.HideNotificationContent;
         ChatOnlySwitch.IsChecked = _settings.OnlyChatApps;
+        MarkChips(NotifTimeChips, _settings.NotificationSeconds.ToString());
         MutedList.Children.Clear();
         foreach (var app in _settings.MutedApps.ToList())
         {
@@ -119,6 +120,16 @@ public partial class MainWindow
     {
         _settings.HideNotificationContent = HideContentSwitch.IsChecked == true;
         _settings.Save();
+    }
+
+    private void NotifTimeChip_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string tag } && int.TryParse(tag, out int seconds))
+        {
+            _settings.NotificationSeconds = seconds;
+            _settings.Save();
+            MarkChips(NotifTimeChips, tag);
+        }
     }
 
     private async void ChatOnlySwitch_Click(object sender, RoutedEventArgs e)

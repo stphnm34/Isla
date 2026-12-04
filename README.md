@@ -22,7 +22,8 @@ phone-style control centre.
 - **Timer & stopwatch**: presets or any length, countdown in the pill, alarm when done.
 - **Reminders**: quick presets or any typed time and day; pops up with snooze when due.
 - **Notifications**: WhatsApp, Viber and Messenger messages in the island (or every app's, with a switch in
-  Settings). Messages stay until you dismiss them (installed version only).
+  Settings). A new message pops up for a few seconds (3, 5 or 10, or until you hover it: your choice in
+  Settings), then waits in the list with an unread badge on the pill until you dismiss it (installed version only).
 - **Notes**: sticky notes typed straight into the island.
   - **Checklists** (Ctrl+L): tick a ☐ and the line is crossed out and moves below the ones still to do
   - **Search** across all notes, **pin** important notes to the top, and set a **reminder** from a note

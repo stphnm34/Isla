@@ -68,6 +68,15 @@ public partial class MainWindow
         Expanded.UpdateLayout();
         Save(Expanded, Path.Combine(dir, "9-Reminder-bad.png"), ExpandedWidth, Expanded.DesiredSize.Height);
 
+        // The bottom of Settings (Notifications).
+        ShowPage(Page.Settings);
+        await Task.Delay(400);
+        Expanded.UpdateLayout();
+        SettingsPage.ScrollToEnd();
+        await Task.Delay(300);
+        Expanded.UpdateLayout();
+        Save(Expanded, Path.Combine(dir, "9-Settings-bottom.png"), ExpandedWidth, Expanded.DesiredSize.Height);
+
         Application.Current.Shutdown();
     }
 
