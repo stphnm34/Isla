@@ -136,6 +136,21 @@ public partial class MainWindow
         Check("sticky bold kept", sticky.Rich != null && boldRun?.FontWeight == FontWeights.Bold && shelfRun?.FontWeight != FontWeights.Bold,
             $"{boldRun?.FontWeight} / {shelfRun?.FontWeight}");
 
+        // What the importer makes of a note from the new Sticky Notes (OneNote): codes at each style change.
+        var fresh = new Note { Text = "\\b Shopping list\\b0 \n• milk\n• \\i brea\\i0 d and \\ul \"butter\"\\ulnone \n\\strike path\\strike0  C:\\\\Users\\\\x \\{y\\}" };
+        ApplyStickyCodes(fresh, edit: false);
+        Check("new sticky text clean", fresh.Text == "Shopping list\n• milk\n• bread and \"butter\"\npath C:\\Users\\x {y}", fresh.Text.Replace("\n", " | "));
+        var box6 = new RichTextBox();
+        LoadNoteDocument(box6, fresh);
+        var runs6 = AllParagraphs(box6.Document.Blocks).SelectMany(p => p.Inlines.OfType<Run>()).ToList();
+        Run? Find(string s) => runs6.FirstOrDefault(r => r.Text.Contains(s));
+        bool Has(Run? r, TextDecorationLocation loc) => r?.TextDecorations?.Any(d => d.Location == loc) == true;
+        Check("new sticky formatting kept",
+            Find("Shopping")?.FontWeight == FontWeights.Bold && Find("milk")?.FontWeight != FontWeights.Bold
+            && Find("brea")?.FontStyle == FontStyles.Italic && Has(Find("butter"), TextDecorationLocation.Underline)
+            && Has(Find("path"), TextDecorationLocation.Strikethrough) && !Has(Find("Users"), TextDecorationLocation.Strikethrough),
+            string.Join(" / ", runs6.Select(r => $"{r.Text}:{r.FontWeight},{r.FontStyle},{r.TextDecorations?.Count}")));
+
         File.WriteAllLines(Path.Combine(dir, "results.txt"), log);
     }
 }

@@ -31,7 +31,7 @@ phone-style control centre.
   - Deleted by mistake? **Undo**, or restore it from **Recently deleted** for 30 days
   - **Back up** and restore your notes, or export them as text
   - **Lock** a selection: clicks then copy that text instead of clearing it, ready to paste
-  - Import your notes from the Windows **Sticky Notes** app in one click
+  - Import your notes from the Windows **Sticky Notes** app in one click (the classic app or the new one in OneNote)
   - Drag the page's corner to make it bigger (the notes stretch with it), or resize a single note;
     **Reset size** puts everything back
   - **Reorder** by dragging a note by its grip: it follows the cursor and the others slide out of the way,
