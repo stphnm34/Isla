@@ -21,6 +21,20 @@ public partial class MainWindow
 
         Save(Compact, Path.Combine(dir, "0-pill.png"), 300, 36);
 
+        // The closed pill at a few lengths and heights (in memory only, never saved).
+        int savedWidth = _settings.PillWidth, savedHeight = _settings.PillHeight;
+        foreach (var (w, h) in new[] { (120, 30), (200, 36), (400, 36), (300, 56) })
+        {
+            _settings.PillWidth = w;
+            _settings.PillHeight = h;
+            Resize(instant: true);
+            Island.UpdateLayout();
+            Save(Island, Path.Combine(dir, $"0-pill-{w}x{h}.png"), Island.ActualWidth, Island.ActualHeight);
+        }
+        _settings.PillWidth = savedWidth;
+        _settings.PillHeight = savedHeight;
+        Resize(instant: true);
+
         Expanded.BeginAnimation(OpacityProperty, null);
         Expanded.Opacity = 1;
         _expanded = true;
@@ -72,6 +86,22 @@ public partial class MainWindow
         ShowPage(Page.Settings);
         await Task.Delay(400);
         Expanded.UpdateLayout();
+        SettingsPage.ScrollToVerticalOffset(PillWidthSlider.TranslatePoint(new Point(0, 0), (UIElement)SettingsPage.Content).Y - 60);
+        await Task.Delay(300);
+        Expanded.UpdateLayout();
+        Save(Expanded, Path.Combine(dir, "9-Settings-pill-size.png"), ExpandedWidth, Expanded.DesiredSize.Height);
+        // The preview springing to a new size (in memory only, never saved): mid-way, then settled.
+        int keepW = _settings.PillWidth, keepH = _settings.PillHeight;
+        _settings.PillWidth = 400; _settings.PillHeight = 52;
+        AnimatePillPreview(animate: true);
+        await Task.Delay(120);
+        Expanded.UpdateLayout();
+        Save(Expanded, Path.Combine(dir, "9-Settings-pill-anim-mid.png"), ExpandedWidth, Expanded.DesiredSize.Height);
+        await Task.Delay(600);
+        Expanded.UpdateLayout();
+        Save(Expanded, Path.Combine(dir, "9-Settings-pill-anim-end.png"), ExpandedWidth, Expanded.DesiredSize.Height);
+        _settings.PillWidth = keepW; _settings.PillHeight = keepH;
+        AnimatePillPreview(animate: false);
         SettingsPage.ScrollToEnd();
         await Task.Delay(300);
         Expanded.UpdateLayout();
@@ -230,9 +260,9 @@ public partial class MainWindow
         Compact.Width = double.NaN;
         Compact.HorizontalAlignment = HorizontalAlignment.Left;
         Compact.UpdateLayout();
-        Compact.Measure(new Size(double.PositiveInfinity, CompactHeight));
+        Compact.Measure(new Size(double.PositiveInfinity, PillHeight));
         // Content + its side margins, plus a gap in the middle like the real pill.
-        double w = Math.Max(CompactWidth, Math.Ceiling(Compact.DesiredSize.Width)) + 70, h = CompactHeight;
+        double w = Math.Max(PillWidth, Math.Ceiling(Compact.DesiredSize.Width)) + 70, h = PillHeight;
         Compact.BeginAnimation(OpacityProperty, null); // faded out while the cards were shown
         Compact.Opacity = 1;
         Compact.Effect = new System.Windows.Media.Effects.DropShadowEffect

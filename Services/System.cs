@@ -290,6 +290,10 @@ internal sealed class AppSettings
     public int NotificationSeconds { get; set; } = 5;
     /// <summary>While nothing is happening, the closed pill is see-through with three dots.</summary>
     public bool SeeThroughPill { get; set; } = true;
+    /// <summary>How long the closed pill is, in pixels (it still grows when it has more to show).</summary>
+    public int PillWidth { get; set; } = 200;
+    /// <summary>How tall the closed pill is, in pixels.</summary>
+    public int PillHeight { get; set; } = 36;
     /// <summary>Show only chat apps' notifications (WhatsApp, Viber, Messenger).</summary>
     public bool OnlyChatApps { get; set; } = true;
     /// <summary>The user's everyday apps, files and folders on the Apps page, in order.</summary>

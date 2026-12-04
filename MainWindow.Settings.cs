@@ -16,6 +16,7 @@ public partial class MainWindow
         MarkChips(IdleChips, _settings.MusicIdleMinutes.ToString());
         MarkChips(CloseChips, _settings.CloseOnClickOutside ? "click" : "leave");
         SeeThroughSwitch.IsChecked = _settings.SeeThroughPill;
+        ShowPillSize();
 
         // Tiles this PC can show, each with a switch.
         TileSwitches.Children.Clear();
@@ -79,6 +80,76 @@ public partial class MainWindow
         _settings.Save();
         Resize(); // re-checks the idle look (only shows once the island closes)
     }
+
+    // True until Settings first sets the sliders: while the window loads, they jump to their
+    // minimum and mustn't save that.
+    private bool _loadingPillSize = true;
+
+    private const int DefaultPillWidth = 200, DefaultPillHeight = 36;
+
+    /// <summary>Puts the pill's length and height on the sliders and the preview (no animation).</summary>
+    private void ShowPillSize()
+    {
+        _loadingPillSize = true;
+        PillWidthSlider.Value = PillWidth;
+        PillHeightSlider.Value = PillHeight;
+        _loadingPillSize = false;
+        PillWidthText.Text = PillWidth.ToString("0");
+        PillHeightText.Text = PillHeight.ToString("0");
+        PreviewClock.Text = CompactClock.Text;
+        PreviewDate.Text = CompactDate.Text;
+        AnimatePillPreview(animate: false);
+    }
+
+    /// <summary>Pill length or height: saved as it's dragged; the preview springs to the new size,
+    /// and the real pill shows it when the island closes.</summary>
+    private void PillSizeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_loadingPillSize) return;
+        _settings.PillWidth = (int)Math.Round(PillWidthSlider.Value);
+        _settings.PillHeight = (int)Math.Round(PillHeightSlider.Value);
+        _settings.Save();
+        PillWidthText.Text = PillWidth.ToString("0");
+        PillHeightText.Text = PillHeight.ToString("0");
+        AnimatePillPreview(animate: true);
+        Resize();
+    }
+
+    private void PillSizeReset_Click(object sender, RoutedEventArgs e)
+    {
+        _settings.PillWidth = DefaultPillWidth;
+        _settings.PillHeight = DefaultPillHeight;
+        _settings.Save();
+        ShowPillSize();
+        AnimatePillPreview(animate: true); // spring back, so the reset is visible
+        Resize();
+    }
+
+    /// <summary>Sizes the preview pill like the real one: the chosen size, wider if the time and date need it.</summary>
+    private void AnimatePillPreview(bool animate)
+    {
+        double w = PillWidth, h = PillHeight;
+        foreach (var (dp, to) in new[] { (WidthProperty, w), (HeightProperty, h) })
+        {
+            if (!animate)
+            {
+                PillPreview.BeginAnimation(dp, null);
+                PillPreview.SetValue(dp, to);
+                continue;
+            }
+            // Same springy ease as the island itself.
+            var anim = new System.Windows.Media.Animation.DoubleAnimation(to, TimeSpan.FromMilliseconds(420))
+            {
+                EasingFunction = new System.Windows.Media.Animation.BackEase
+                    { Amplitude = 0.35, EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut },
+            };
+            PillPreview.BeginAnimation(dp, anim, System.Windows.Media.Animation.HandoffBehavior.SnapshotAndReplace);
+        }
+    }
+
+    /// <summary>Round ends at every height, like the real pill.</summary>
+    private void PillPreview_SizeChanged(object sender, SizeChangedEventArgs e) =>
+        PillPreview.CornerRadius = new CornerRadius(e.NewSize.Height / 2);
 
     private async void StartupSwitch_Click(object sender, RoutedEventArgs e)
     {

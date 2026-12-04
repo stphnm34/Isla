@@ -20,6 +20,10 @@ public enum Page { Home, Music, Volume, Timer, Notifications, Notes, Reminders, 
 public partial class MainWindow : Window
 {
     private const double CompactWidth = 200;
+    private const double MinPillWidth = 120, MaxPillWidth = 400, MinPillHeight = 30, MaxPillHeight = 56;
+    /// <summary>The closed pill's length and height, as chosen in Settings.</summary>
+    private double PillWidth => Math.Clamp(_settings.PillWidth, MinPillWidth, MaxPillWidth);
+    private double PillHeight => Math.Clamp(_settings.PillHeight, MinPillHeight, MaxPillHeight);
     private const double CompactHeight = 36;
     private const double DefaultExpandedWidth = 420;
     /// <summary>The open card's width: the Notes page can be dragged wider.</summary>
@@ -396,9 +400,11 @@ public partial class MainWindow : Window
         else
         {
             // Wide enough for what the pill shows (album art, timer, badge...), in steps so it doesn't twitch.
-            Compact.Measure(new Size(double.PositiveInfinity, CompactHeight));
-            width = Math.Max(CompactWidth, Math.Ceiling((Compact.DesiredSize.Width + 24) / 10) * 10);
-            height = CompactHeight;
+            height = PillHeight;
+            Compact.Height = height;
+            Dots.Margin = new Thickness(0, height - 6, 0, 0); // just above the bottom edge
+            Compact.Measure(new Size(double.PositiveInfinity, height));
+            width = Math.Max(PillWidth, Math.Ceiling((Compact.DesiredSize.Width + 24) / 10) * 10);
             springy = false;
         }
 

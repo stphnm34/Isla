@@ -9,7 +9,7 @@ phone-style control centre.
 
 - **The pill**: shows the time, the date and what's playing. By default it's see-through (40% black) so it
   blends into your wallpaper, with three small dots underneath to mark it. Switch back to the solid black pill
-  in Settings.
+  in Settings, and change its length and height under **Pill size**.
 - **Music**: now playing from any app (Spotify, browsers, Media Player, VLC…), with art, seek bar,
   play/pause, previous/next, shuffle and repeat. Album-coloured glow and visualizer bars in the pill.
   **Open** (or click the album art) jumps to the player, even to the exact browser tab playing YouTube.
