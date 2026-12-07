@@ -29,6 +29,7 @@ public partial class MainWindow
     private void OnNotification(IslaNotification n)
     {
         if (_expanded || _timer.State == CountdownState.Ringing || !TileShown("Notifications")) return;
+        if (_settings.NotificationSeconds < 0) return; // "Don't pop up": the badge / accent dots are the only sign
         bool hide = _settings.HideNotificationContent;
         ShowMessage(n.Icon, "", Brushes.White, $"{n.App} · now",
             hide ? n.App : n.Title, hide ? "New message" : n.Body, Page.Notifications,

@@ -230,8 +230,28 @@
         </Style>
     </Window.Resources>
 
+    <Grid>
+    <!-- ===== Hidden pill: three dots at the top edge mark where it is; hovering the strip brings it back.
+         The strip's near-invisible background is what lets it catch the mouse in a see-through window. ===== -->
+    <Border x:Name="HandleZone" Width="200" Height="10" HorizontalAlignment="Center" VerticalAlignment="Top"
+            Background="#01000000" Visibility="Collapsed"
+            MouseEnter="HandleZone_MouseEnter" MouseLeave="HandleZone_MouseLeave"
+            AllowDrop="True" DragEnter="HandleZone_DragEnter" DragLeave="HandleZone_DragLeave">
+        <StackPanel x:Name="Handle" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Top"
+                    Margin="0,4,0,0" Opacity="0" IsHitTestVisible="False">
+            <StackPanel.Effect>
+                <!-- So the dots show on light wallpapers too -->
+                <DropShadowEffect Color="Black" BlurRadius="4" ShadowDepth="0" Opacity="0.7"/>
+            </StackPanel.Effect>
+            <Ellipse Width="4" Height="4" Fill="{Binding Fill, ElementName=HandleDot}" Margin="0,0,4,0"/>
+            <Ellipse x:Name="HandleDot" Width="4" Height="4" Fill="#99FFFFFF"/>
+            <Ellipse Width="4" Height="4" Fill="{Binding Fill, ElementName=HandleDot}" Margin="4,0,0,0"/>
+        </StackPanel>
+    </Border>
+
     <Border x:Name="Island"
             HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,6,0,0"
+            RenderTransformOrigin="0.5,0"
             Width="200" Height="36" CornerRadius="18"
             Background="#FA0B0B0C" BorderBrush="#33FFFFFF" BorderThickness="0"
             MouseEnter="Island_MouseEnter" MouseLeave="Island_MouseLeave"
@@ -848,6 +868,8 @@
                                                   Click="StartupSwitch_Click"/>
                                         <CheckBox x:Name="SeeThroughSwitch" Style="{StaticResource Switch}"
                                                   Content="See-through pill (blends into the wallpaper)" Click="SeeThroughSwitch_Click"/>
+                                        <CheckBox x:Name="TuckSwitch" Style="{StaticResource Switch}"
+                                                  Content="Hide pill when idle (three dots mark where it is)" Click="TuckSwitch_Click"/>
                                         <TextBlock Text="Open after hovering" FontSize="13" Margin="2,8,0,4"/>
                                         <WrapPanel x:Name="HoverChips" Margin="-3,0,0,4">
                                             <Button Style="{StaticResource Chip}" Content="Instantly" Tag="0" Click="HoverChip_Click"/>
@@ -951,6 +973,8 @@
                                             <Button Style="{StaticResource Chip}" Content="5 sec" Tag="5" Click="NotifTimeChip_Click"/>
                                             <Button Style="{StaticResource Chip}" Content="10 sec" Tag="10" Click="NotifTimeChip_Click"/>
                                             <Button Style="{StaticResource Chip}" Content="Until I hover" Tag="0" Click="NotifTimeChip_Click"/>
+                                            <Button Style="{StaticResource Chip}" Content="Don't pop up" Tag="-1" Click="NotifTimeChip_Click"
+                                                    ToolTip="No pop-up: only the unread badge, or the dots while the pill is hidden"/>
                                         </WrapPanel>
                                         <TextBlock x:Name="MutedHeader" Text="Muted apps (right-click a notification to mute its app)"
                                                    FontSize="12" Foreground="#99FFFFFF" TextWrapping="Wrap" Margin="2,8,0,4"/>
@@ -971,4 +995,5 @@
             </Canvas>
         </Grid>
     </Border>
+    </Grid>
 </Window>

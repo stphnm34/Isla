@@ -93,6 +93,7 @@ public partial class MainWindow : Window
         InitMusic();
         InitVolume();
         InitNearby();
+        InitTuck();
 
         _clockTimer.Tick += (_, _) => UpdateClock();
         _collapseTimer.Tick += (_, _) =>
@@ -133,6 +134,8 @@ public partial class MainWindow : Window
         UpdateRemindersTile();
         ShowPage(Page.Home);
         _loaded = true;
+        if (CanTuck()) SetTucked(true, animate: false); // starts hidden: just the dots
+        UpdateTuck();
         _reminders.Start(); // fires anything that fell due while Isla was off
 
         _ = _radios.StartAsync();
@@ -145,6 +148,7 @@ public partial class MainWindow : Window
     private void Island_MouseEnter(object sender, MouseEventArgs e)
     {
         _collapseTimer.Stop();
+        _tuckTimer.Stop();
         if (_expanded) return;
         if (_settings.HoverDelayMs <= 0) Open();
         else
@@ -158,6 +162,7 @@ public partial class MainWindow : Window
     {
         _hoverTimer.Stop();
         if (!_pinned && !_seeking && !_typing && !_resizingNotes) _collapseTimer.Start();
+        UpdateTuck();
     }
 
     /// <summary>Opens the card on the right page: a ringing timer or the banner's page, else Home.</summary>
@@ -418,6 +423,7 @@ public partial class MainWindow : Window
 
         AnimateSize(WidthProperty, width, springy, instant);
         AnimateSize(HeightProperty, height, springy, instant);
+        UpdateTuck();
     }
 
     private void Expanded_SizeChanged(object sender, SizeChangedEventArgs e)

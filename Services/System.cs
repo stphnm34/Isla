@@ -286,10 +286,12 @@ internal sealed class AppSettings
     /// <summary>Apps whose notifications Isla ignores (display names).</summary>
     public List<string> MutedApps { get; set; } = new();
     public bool HideNotificationContent { get; set; }
-    /// <summary>How long a notification pop-up stays, in seconds; 0 = until it's hovered.</summary>
+    /// <summary>How long a notification pop-up stays, in seconds; 0 = until it's hovered; -1 = no pop-up at all.</summary>
     public int NotificationSeconds { get; set; } = 5;
     /// <summary>While nothing is happening, the closed pill is see-through with three dots.</summary>
     public bool SeeThroughPill { get; set; } = true;
+    /// <summary>While idle, the closed pill slides up off the screen; three dots at the top edge mark it.</summary>
+    public bool HidePillWhenIdle { get; set; } = true;
     /// <summary>How long the closed pill is, in pixels (it still grows when it has more to show).</summary>
     public int PillWidth { get; set; } = 200;
     /// <summary>How tall the closed pill is, in pixels.</summary>

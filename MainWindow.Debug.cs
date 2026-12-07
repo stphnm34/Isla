@@ -35,6 +35,17 @@ public partial class MainWindow
         _settings.PillHeight = savedHeight;
         Resize(instant: true);
 
+        // Hidden pill: only the dots at the top edge (plain, unread = accent).
+        HandleZone.Visibility = Visibility.Visible;
+        SetTucked(true, animate: false);
+        HandleZone.UpdateLayout();
+        _handleBrush.Color = HandleWhite;
+        Save(HandleZone, Path.Combine(dir, "0-pill-hidden.png"), HandleZone.ActualWidth, HandleZone.ActualHeight);
+        _handleBrush.Color = HandleAccent;
+        Save(HandleZone, Path.Combine(dir, "0-pill-hidden-unread.png"), HandleZone.ActualWidth, HandleZone.ActualHeight);
+        SetTucked(false, animate: false);
+        UpdateHandle();
+
         Expanded.BeginAnimation(OpacityProperty, null);
         Expanded.Opacity = 1;
         _expanded = true;

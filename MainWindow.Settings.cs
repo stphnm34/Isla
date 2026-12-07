@@ -16,6 +16,7 @@ public partial class MainWindow
         MarkChips(IdleChips, _settings.MusicIdleMinutes.ToString());
         MarkChips(CloseChips, _settings.CloseOnClickOutside ? "click" : "leave");
         SeeThroughSwitch.IsChecked = _settings.SeeThroughPill;
+        TuckSwitch.IsChecked = _settings.HidePillWhenIdle;
         ShowPillSize();
 
         // Tiles this PC can show, each with a switch.

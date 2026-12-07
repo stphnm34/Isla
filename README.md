@@ -10,6 +10,9 @@ phone-style control centre.
 - **The pill**: shows the time, the date and what's playing. By default it's see-through (40% black) so it
   blends into your wallpaper, with three small dots underneath to mark it. Switch back to the solid black pill
   in Settings, and change its length and height under **Pill size**.
+- **Hidden pill** (on by default, Settings › "Hide pill when idle"): 1.5 s after the mouse leaves, the pill slides
+  up off the screen and three small dots at the top edge mark where it is. Hover the dots to bring it back.
+  Pop-ups still drop it down. The dots turn blue for an unread notification and pulse while a timer or music runs.
 - **Music**: now playing from any app (Spotify, browsers, Media Player, VLC…), with art, seek bar,
   play/pause, previous/next, shuffle and repeat. Album-coloured glow and visualizer bars in the pill.
   **Open** (or click the album art) jumps to the player, even to the exact browser tab playing YouTube.
@@ -22,8 +25,8 @@ phone-style control centre.
 - **Timer & stopwatch**: presets or any length, countdown in the pill, alarm when done.
 - **Reminders**: quick presets or any typed time and day; pops up with snooze when due.
 - **Notifications**: WhatsApp, Viber and Messenger messages in the island (or every app's, with a switch in
-  Settings). A new message pops up for a few seconds (3, 5 or 10, or until you hover it: your choice in
-  Settings), then waits in the list with an unread badge on the pill until you dismiss it (installed version only).
+  Settings). A new message pops up for a few seconds (3, 5 or 10, until you hover it, or not at all so only
+  the badge and dots show it: your choice in Settings), then waits in the list with an unread badge on the pill until you dismiss it (installed version only).
 - **Notes**: sticky notes typed straight into the island.
   - **Checklists** (Ctrl+L): tick a ☐ and the line is crossed out and moves below the ones still to do
   - **Search** across all notes, **pin** important notes to the top, and set a **reminder** from a note
