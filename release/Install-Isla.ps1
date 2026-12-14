@@ -44,7 +44,7 @@ try {
     Start-Process "shell:AppsFolder\$($pkg.PackageFamilyName)!Isla"
 
     Write-Host ''
-    Write-Host "Isla $($pkg.Version) is installed and running: hover the pill at the top of your screen." -ForegroundColor Green
+    Write-Host "Isla $($pkg.Version) is installed and running: drag down the small arrow at the top of your screen." -ForegroundColor Green
     Write-Host 'Windows will ask once to allow access to your notifications: choose Allow.'
     Write-Host 'Uninstall any time from Settings > Apps.'
     Pause-Exit 0

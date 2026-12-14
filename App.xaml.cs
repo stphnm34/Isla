@@ -10,7 +10,11 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
-        _singleInstance = new Mutex(true, "Isla.SingleInstance", out bool isFirst);
+        string instance = "Isla.SingleInstance";
+#if DEBUG
+        if (e.Args.Length == 2) instance += ".Test"; // the test runs below work next to the installed Isla
+#endif
+        _singleInstance = new Mutex(true, instance, out bool isFirst);
         if (!isFirst)
         {
             Shutdown();

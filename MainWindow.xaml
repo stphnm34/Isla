@@ -235,7 +235,7 @@
          The strip's near-invisible background is what lets it catch the mouse in a see-through window. ===== -->
     <Border x:Name="HandleZone" Width="200" Height="10" HorizontalAlignment="Center" VerticalAlignment="Top"
             Background="#01000000" Visibility="Collapsed"
-            MouseEnter="HandleZone_MouseEnter" MouseLeave="HandleZone_MouseLeave"
+            MouseEnter="HandleZone_MouseEnter" MouseLeave="HandleZone_MouseLeave" MouseLeftButtonDown="Pull_MouseDown"
             AllowDrop="True" DragEnter="HandleZone_DragEnter" DragLeave="HandleZone_DragLeave">
         <StackPanel x:Name="Handle" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Top"
                     Margin="0,4,0,0" Opacity="0" IsHitTestVisible="False">
@@ -247,6 +247,17 @@
             <Ellipse x:Name="HandleDot" Width="4" Height="4" Fill="#99FFFFFF"/>
             <Ellipse Width="4" Height="4" Fill="{Binding Fill, ElementName=HandleDot}" Margin="4,0,0,0"/>
         </StackPanel>
+    </Border>
+
+    <!-- ===== Pull-down arrow: marks the hidden pill (instead of the dots), or shows under the pill on hover; drag it down to open ===== -->
+    <Path x:Name="PullDrop" IsHitTestVisible="False" Visibility="Collapsed"/>
+    <Border x:Name="PullHint" Width="90" Height="28" HorizontalAlignment="Center" VerticalAlignment="Top"
+            Opacity="0" IsHitTestVisible="False" Cursor="Hand"
+            MouseEnter="PullHint_MouseEnter" MouseLeave="PullHint_MouseLeave" MouseLeftButtonDown="Pull_MouseDown">
+        <Border x:Name="PullChip" Width="44" Height="18" CornerRadius="9" VerticalAlignment="Top" Margin="0,3,0,0">
+            <Path x:Name="PullArrow" RenderTransformOrigin="0.5,0.5" Data="M0,0 L6,5 L12,0" Stroke="White" StrokeThickness="2" StrokeLineJoin="Round"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Border>
     </Border>
 
     <Border x:Name="Island"
@@ -270,6 +281,16 @@
         <Grid>
             <!-- Soft glow: album colour while music plays, orange while the timer rings -->
             <Border x:Name="Glow" Opacity="0" IsHitTestVisible="False"/>
+
+            <!-- The pulled drop's colour, washing out as the card opens -->
+            <Border x:Name="PullFlash" Opacity="0" IsHitTestVisible="False">
+                <Border.Background>
+                    <RadialGradientBrush Center="0.5,0.1" GradientOrigin="0.5,0.1" RadiusX="0.9" RadiusY="0.9">
+                        <GradientStop Color="#FF2F7BF6" Offset="0"/>
+                        <GradientStop Color="#002F7BF6" Offset="1"/>
+                    </RadialGradientBrush>
+                </Border.Background>
+            </Border>
 
             <!-- ===== Compact pill ===== -->
             <Grid x:Name="Compact" Height="36" VerticalAlignment="Top" Margin="14,0,14,0">
@@ -869,13 +890,21 @@
                                         <CheckBox x:Name="SeeThroughSwitch" Style="{StaticResource Switch}"
                                                   Content="See-through pill (blends into the wallpaper)" Click="SeeThroughSwitch_Click"/>
                                         <CheckBox x:Name="TuckSwitch" Style="{StaticResource Switch}"
-                                                  Content="Hide pill when idle (three dots mark where it is)" Click="TuckSwitch_Click"/>
-                                        <TextBlock Text="Open after hovering" FontSize="13" Margin="2,8,0,4"/>
+                                                  Content="Hide pill when idle (a small mark stays at the top)" Click="TuckSwitch_Click"/>
+                                        <TextBlock Text="Open the island" FontSize="13" Margin="2,8,0,4"/>
+                                        <WrapPanel x:Name="OpenChips" Margin="-3,0,0,4">
+                                            <Button Style="{StaticResource Chip}" Content="When I pull it down" Tag="pull" Click="OpenChip_Click"
+                                                    ToolTip="A small arrow stays at the top: drag it down to open"/>
+                                            <Button Style="{StaticResource Chip}" Content="When I hover" Tag="hover" Click="OpenChip_Click"/>
+                                        </WrapPanel>
+                                        <StackPanel x:Name="HoverDelayPanel">
+                                        <TextBlock Text="Open after hovering" FontSize="13" Margin="2,6,0,4"/>
                                         <WrapPanel x:Name="HoverChips" Margin="-3,0,0,4">
                                             <Button Style="{StaticResource Chip}" Content="Instantly" Tag="0" Click="HoverChip_Click"/>
                                             <Button Style="{StaticResource Chip}" Content="Short delay" Tag="150" Click="HoverChip_Click"/>
                                             <Button Style="{StaticResource Chip}" Content="Long delay" Tag="400" Click="HoverChip_Click"/>
                                         </WrapPanel>
+                                        </StackPanel>
                                         <TextBlock Text="Close the island" FontSize="13" Margin="2,6,0,4"/>
                                         <WrapPanel x:Name="CloseChips" Margin="-3,0,0,4">
                                             <Button Style="{StaticResource Chip}" Content="When the mouse leaves" Tag="leave" Click="CloseChip_Click"/>

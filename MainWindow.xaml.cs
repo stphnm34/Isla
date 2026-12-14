@@ -94,6 +94,7 @@ public partial class MainWindow : Window
         InitVolume();
         InitNearby();
         InitTuck();
+        InitPull();
 
         _clockTimer.Tick += (_, _) => UpdateClock();
         _collapseTimer.Tick += (_, _) =>
@@ -150,7 +151,8 @@ public partial class MainWindow : Window
         _collapseTimer.Stop();
         _tuckTimer.Stop();
         if (_expanded) return;
-        if (_settings.HoverDelayMs <= 0) Open();
+        if (!HoverOpens) UpdatePullHint();
+        else if (_settings.HoverDelayMs <= 0) Open();
         else
         {
             _hoverTimer.Interval = TimeSpan.FromMilliseconds(_settings.HoverDelayMs);
@@ -196,6 +198,11 @@ public partial class MainWindow : Window
         if (!_expanded || _pinned || _dialogOpen || !_settings.CloseOnClickOutside) return;
         if (Native.IsOwnWindowAt(screen)) return; // the island itself, its menus or tooltips
         SetExpanded(false);
+        if (CanTuck() && !MouseNearPill) // gone at once: only the arrow (or the dots) stays
+        {
+            _tuckTimer.Stop();
+            SetTucked(true);
+        }
     }
 
     private void SetExpanded(bool expanded)
@@ -385,6 +392,7 @@ public partial class MainWindow : Window
     // ===== Size ===========================================================
 
     private double _targetWidth = CompactWidth, _targetHeight = CompactHeight;
+    private double _closedWidth = CompactWidth;
 
     private void Resize(bool instant = false)
     {
@@ -410,7 +418,8 @@ public partial class MainWindow : Window
             Dots.Margin = new Thickness(0, height - 6, 0, 0); // just above the bottom edge
             Compact.Measure(new Size(double.PositiveInfinity, height));
             width = Math.Max(PillWidth, Math.Ceiling((Compact.DesiredSize.Width + 24) / 10) * 10);
-            springy = false;
+            _closedWidth = width;
+            springy = _pullSpring; // let go of a pull: it snaps back like elastic
         }
 
         // Closed (no pop-up showing): the background blends into the wallpaper.
@@ -446,9 +455,9 @@ public partial class MainWindow : Window
         }
 
         IEasingFunction ease = springy
-            ? new BackEase { Amplitude = 0.3, EasingMode = EasingMode.EaseOut }
+            ? new BackEase { Amplitude = _pullSpring ? 0.4 : 0.3, EasingMode = EasingMode.EaseOut }
             : new CubicEase { EasingMode = EasingMode.EaseOut };
-        var anim = new DoubleAnimation(to, TimeSpan.FromMilliseconds(springy ? 460 : 320)) { EasingFunction = ease };
+        var anim = new DoubleAnimation(to, TimeSpan.FromMilliseconds(_pullSpring ? 600 : springy ? 460 : 320)) { EasingFunction = ease };
         Island.BeginAnimation(dp, anim, HandoffBehavior.SnapshotAndReplace);
     }
 
@@ -539,6 +548,14 @@ public partial class MainWindow : Window
             return;
         }
 
+        // Closed and "pull down to open": wait to see whether it's a pull, a sideways move or a click.
+        if (!_expanded && _settings.PullToOpen) StartPull(Island, e.GetPosition(this));
+        else MoveIsland(clickPins: true);
+    }
+
+    /// <summary>Drags the island with the mouse (the button is down) and docks it where it's dropped.</summary>
+    private void MoveIsland(bool clickPins)
+    {
         // Stop any slide still running so DragMove starts from where the island really is.
         double startLeft = Left, startTop = Top;
         BeginAnimation(LeftProperty, null);
@@ -552,7 +569,7 @@ public partial class MainWindow : Window
         {
             // Barely moved: treat it as a click, which toggles pin.
             DockTo(Native.FindMonitor(_settings.Screen), _settings.ScreenX ?? 0.5, animate: false);
-            SetPinned(!_pinned);
+            if (clickPins) SetPinned(!_pinned);
             return;
         }
 

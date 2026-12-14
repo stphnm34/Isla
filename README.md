@@ -1,7 +1,7 @@
 # Isla
 
-A dynamic island for Windows: a small pill at the top of the screen that opens, on hover, into a
-phone-style control centre.
+A dynamic island for Windows: a small pill at the top of the screen that you pull down (or just hover)
+to open a phone-style control centre.
 
 ![Isla: the home screen, the music player and the timer](docs/screenshot.png)
 
@@ -11,8 +11,12 @@ phone-style control centre.
   blends into your wallpaper, with three small dots underneath to mark it. Switch back to the solid black pill
   in Settings, and change its length and height under **Pill size**.
 - **Hidden pill** (on by default, Settings › "Hide pill when idle"): 1.5 s after the mouse leaves, the pill slides
-  up off the screen and three small dots at the top edge mark where it is. Hover the dots to bring it back.
-  Pop-ups still drop it down. The dots turn blue for an unread notification and pulse while a timer or music runs.
+  up off the screen (at once if you click outside) and a small arrow, or three dots if it opens on hover, marks
+  where it is. Pop-ups still drop it down. The mark turns blue for an unread notification and pulses while a
+  timer or music runs.
+- **Pull down to open**: a small arrow stays at the top of the screen. Drag it down: a drop stretches
+  out with the mouse, fills with colour and bursts into the island. Let go early and it springs back. A click
+  works too. Prefer it to open as soon as you hover? Choose Settings › "Open the island" › **When I hover**. Pop-up messages always open on hover.
 - **Music**: now playing from any app (Spotify, browsers, Media Player, VLC…), with art, seek bar,
   play/pause, previous/next, shuffle and repeat. Album-coloured glow and visualizer bars in the pill.
   **Open** (or click the album art) jumps to the player, even to the exact browser tab playing YouTube.

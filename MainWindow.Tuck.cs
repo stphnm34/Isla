@@ -10,7 +10,7 @@ namespace Isla;
 
 /// <summary>
 /// Hidden pill: while idle the pill slides up off the screen and three dots at the top edge mark where it is.
-/// Hovering the dots' strip brings it back; pop-ups bring it down by themselves. The dots turn the accent
+/// Hovering the dots' strip brings it back (or shows the pull-down arrow, see MainWindow.Pull.cs); pop-ups bring it down by themselves. The dots turn the accent
 /// colour for unread notifications and pulse while a timer or music runs.
 /// </summary>
 public partial class MainWindow
@@ -45,7 +45,8 @@ public partial class MainWindow
         _settings.HidePillWhenIdle && !_expanded && _banner == null && !_pinned && !_typing
         && _timer.State != CountdownState.Ringing && Island.ContextMenu is not { IsOpen: true };
 
-    private bool MouseNearPill => Island.IsMouseOver || HandleZone.IsMouseOver;
+    private bool MouseNearPill =>
+        Island.IsMouseOver || HandleZone.IsMouseOver || PullHint.IsMouseOver || _pullSource != null;
 
     /// <summary>Re-checks whether the pill should hide or show; called after every size/state change.</summary>
     private void UpdateTuck()
@@ -62,6 +63,7 @@ public partial class MainWindow
         }
         else if (MouseNearPill) _tuckTimer.Stop();
         else if (!_tucked && !_tuckTimer.IsEnabled) _tuckTimer.Start(); // 1.5 s after the mouse leaves
+        UpdatePullHint();
     }
 
     private void SetTucked(bool tucked, bool animate = true)
@@ -69,26 +71,38 @@ public partial class MainWindow
         if (_tucked == tucked) return;
         _tucked = tucked;
 
-        // Up past the top edge (the window starts at the screen's top), shrinking towards the dots.
-        double shift = tucked ? -(Island.ActualHeight + Island.Margin.Top + 2) : 0;
-        double scale = tucked ? 0.4 : 1;
-        Slide(_tuckShift, TranslateTransform.YProperty, shift, animate);
-        Slide(_tuckScale, ScaleTransform.ScaleXProperty, scale, animate);
-        Slide(_tuckScale, ScaleTransform.ScaleYProperty, scale, animate);
-        Slide(Island, OpacityProperty, tucked ? 0 : 1, animate);
+        PlaceTuck(tucked ? 1 : 0, animate);
 
+        bool dots = tucked && !_settings.PullToOpen; // with pull-to-open the arrow is the mark instead
         if (!animate)
         {
             Handle.BeginAnimation(OpacityProperty, null);
-            Handle.Opacity = tucked ? 1 : 0;
+            Handle.Opacity = dots ? 1 : 0;
         }
-        else if (tucked) Fade(Handle, 1, 200, TuckMs - 60); // the dots appear as the pill arrives
+        else if (dots) Fade(Handle, 1, 200, TuckMs - 60); // the dots appear as the pill arrives
         else Fade(Handle, 0, 100, 0);
+        UpdatePullHint();
+    }
+
+    /// <summary>How far the pill is hidden: 0 = in place, 1 = up past the top edge (the window starts at the
+    /// screen's top), shrunk towards the dots.</summary>
+    private void PlaceTuck(double part, bool animate)
+    {
+        Slide(_tuckShift, TranslateTransform.YProperty, -(Island.ActualHeight + Island.Margin.Top + 2) * part, animate);
+        Slide(_tuckScale, ScaleTransform.ScaleXProperty, 1 - 0.6 * part, animate);
+        Slide(_tuckScale, ScaleTransform.ScaleYProperty, 1 - 0.6 * part, animate);
+        Slide(Island, OpacityProperty, 1 - part, animate);
     }
 
     private static void Slide(IAnimatable target, DependencyProperty dp, double to, bool animate)
     {
-        var anim = new DoubleAnimation(to, TimeSpan.FromMilliseconds(animate ? TuckMs : 0))
+        if (!animate) // set it for real, so an animation started right after begins from here
+        {
+            target.BeginAnimation(dp, null);
+            ((DependencyObject)target).SetValue(dp, to);
+            return;
+        }
+        var anim = new DoubleAnimation(to, TimeSpan.FromMilliseconds(TuckMs))
         {
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
         };
@@ -117,10 +131,11 @@ public partial class MainWindow
     private void HandleZone_MouseEnter(object sender, MouseEventArgs e)
     {
         _tuckTimer.Stop();
-        SetTucked(false);
+        if (_settings.PullToOpen) UpdatePullHint(); // stays hidden: only the arrow shows
+        else SetTucked(false);
     }
 
-    private void HandleZone_MouseLeave(object sender, MouseEventArgs e) => UpdateTuck();
+    private void HandleZone_MouseLeave(object sender, MouseEventArgs e) => LeavePullArea();
 
     /// <summary>Dragging a file to the top edge brings the pill down so it can be dropped on.</summary>
     private void HandleZone_DragEnter(object sender, DragEventArgs e)

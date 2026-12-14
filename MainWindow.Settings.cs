@@ -12,6 +12,7 @@ public partial class MainWindow
     private async void BuildSettings()
     {
         // Chips: highlight the current choice.
+        ShowOpenChoice();
         MarkChips(HoverChips, _settings.HoverDelayMs.ToString());
         MarkChips(IdleChips, _settings.MusicIdleMinutes.ToString());
         MarkChips(CloseChips, _settings.CloseOnClickOutside ? "click" : "leave");

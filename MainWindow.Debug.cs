@@ -43,6 +43,53 @@ public partial class MainWindow
         Save(HandleZone, Path.Combine(dir, "0-pill-hidden.png"), HandleZone.ActualWidth, HandleZone.ActualHeight);
         _handleBrush.Color = HandleAccent;
         Save(HandleZone, Path.Combine(dir, "0-pill-hidden-unread.png"), HandleZone.ActualWidth, HandleZone.ActualHeight);
+
+        // Pull down to open: the arrow, part-way down, let go, then pulled all the way (no real mouse involved).
+        bool savedPull = _settings.PullToOpen, savedHide = _settings.HidePillWhenIdle, savedClose = _settings.CloseOnClickOutside;
+        _settings.PullToOpen = true;
+        ((UIElement)Content).IsHitTestVisible = false; // the real mouse passing by would change things
+        _settings.CloseOnClickOutside = false; // clicks elsewhere during the run would close it
+        foreach (bool hidden in new[] { true, false })
+        {
+            string name = hidden ? "hidden" : "shown";
+            _settings.HidePillWhenIdle = hidden;
+            SetTucked(hidden, animate: false);
+            await Task.Delay(400);
+            SaveWindow(Path.Combine(dir, $"0-pull-{name}-rest.png"), 110);
+            _pullSource = HandleZone; // as if the mouse were down on the strip
+            foreach (int y in new[] { 0, 20, 40, 60 })
+            {
+                PullTo(y);
+                await Task.Delay(60);
+                SaveWindow(Path.Combine(dir, $"0-pull-{name}-{y}.png"), 110);
+            }
+            CancelPull();
+            await Task.Delay(90);
+            SaveWindow(Path.Combine(dir, $"0-pull-{name}-springing.png"), 110);
+            await Task.Delay(900);
+            SaveWindow(Path.Combine(dir, $"0-pull-{name}-let-go.png"), 110);
+            _pullSource = HandleZone;
+            PullTo(60);
+            OpenFromPull();
+            _collapseTimer.Stop();
+            foreach (int frame in new[] { 1, 2, 3, 4 }) // the card dropping open
+            {
+                await Task.Delay(70);
+                SaveWindow(Path.Combine(dir, $"0-pull-{name}-opening-{frame}.png"), 500);
+            }
+            await Task.Delay(900);
+            SaveWindow(Path.Combine(dir, $"0-pull-{name}-open.png"), 500);
+            _settings.CloseOnClickOutside = true;
+            OnClickAnywhere(new Point(-30000, -30000)); // a click outside
+            _settings.CloseOnClickOutside = false;
+            await Task.Delay(700); // less than the usual 1.5 s wait
+            SaveWindow(Path.Combine(dir, $"0-pull-{name}-clicked-outside.png"), 110);
+        }
+        ((UIElement)Content).IsHitTestVisible = true;
+        _settings.PullToOpen = savedPull;
+        _settings.HidePillWhenIdle = savedHide;
+        _settings.CloseOnClickOutside = savedClose;
+
         SetTucked(false, animate: false);
         UpdateHandle();
 
@@ -372,6 +419,21 @@ public partial class MainWindow
         var bmp = new RenderTargetBitmap((int)(width * Scale), (int)(height * Scale), 96 * Scale, 96 * Scale, PixelFormats.Pbgra32);
         bmp.Render(visual);
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bmp));
+        using var file = File.Create(path);
+        encoder.Save(file);
+    }
+
+    /// <summary>The top of the window exactly as it is on screen, over a wallpaper-like colour. 2x.</summary>
+    private void SaveWindow(string path, double height)
+    {
+        var wallpaper = new DrawingVisual();
+        using (var dc = wallpaper.RenderOpen())
+            dc.DrawRectangle(Brushes.SteelBlue, null, new Rect(0, 0, Width, height));
+        var bmp = new RenderTargetBitmap((int)Width * 2, (int)height * 2, 192, 192, PixelFormats.Pbgra32);
+        bmp.Render(wallpaper);
+        bmp.Render((Visual)Content);
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bmp));
         using var file = File.Create(path);

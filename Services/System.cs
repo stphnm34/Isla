@@ -275,7 +275,9 @@ internal sealed class AppSettings
     /// <summary>Where along the top edge the island sits: 0 = left, 0.5 = middle, 1 = right.</summary>
     public double? ScreenX { get; set; }
 
-    /// <summary>Wait this long after the mouse arrives before opening (0 = instantly).</summary>
+    /// <summary>true = hovering only shows an arrow, pulling it down opens the island; false = hovering opens it.</summary>
+    public bool PullToOpen { get; set; } = true;
+    /// <summary>Wait this long after the mouse arrives before opening (0 = instantly), when hovering opens it.</summary>
     public int HoverDelayMs { get; set; }
     /// <summary>false = close when the mouse leaves; true = stay open until a click outside the island.</summary>
     public bool CloseOnClickOutside { get; set; }
