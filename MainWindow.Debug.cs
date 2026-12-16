@@ -206,6 +206,15 @@ public partial class MainWindow
         _expanded = true;
         _timer.Changed -= UpdateTimer; // keep the sample timer text from being overwritten
 
+        // Shown in the Cat theme (in memory only, never saved).
+        string savedTheme = _settings.Theme;
+        _settings.Theme = "cat";
+        // The home tile shows the sample pinned items, not this PC's recently opened ones.
+        string savedTileShows = _settings.AppsTileShows;
+        _settings.AppsTileShows = "pinned";
+        ApplyTheme();
+        UpdateTiles();
+
         var art = new LinearGradientBrush(Color.FromRgb(0xFF, 0x5F, 0x6D), Color.FromRgb(0x5B, 0x3C, 0xFF), 45);
         art.GradientStops.Insert(1, new GradientStop(Color.FromRgb(0xFF, 0xB3, 0x47), 0.45));
 
@@ -313,6 +322,7 @@ public partial class MainWindow
         foreach (var row in ImportantList.Children.OfType<Button>().Concat(RecentList.Children.OfType<Button>()))
             if (row.Content is Grid g && g.Children.OfType<StackPanel>().FirstOrDefault() is { } t && t.Children[1] is TextBlock folder)
                 folder.Text = folders[fi++ % folders.Length];
+        NavClock.Text = "9:41"; // the real clock ticked during the waits above
         var files = Card(Expanded);
         _filesView = false;
         _recentView = true;
@@ -335,6 +345,8 @@ public partial class MainWindow
 
         _settings.Favorites = saved;
         _settings.ImportantFiles = savedFiles;
+        _settings.Theme = savedTheme;
+        _settings.AppsTileShows = savedTileShows;
         try { System.IO.Directory.Delete(sampleDir, recursive: true); } catch { }
         Compose(path, pill, home, music, files, timer);
         Application.Current.Shutdown();
@@ -362,7 +374,7 @@ public partial class MainWindow
         var visual = new DrawingVisual();
         using (var dc = visual.RenderOpen())
         {
-            dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromArgb((byte)(0.40 * 255), 11, 11, 12)), null,
+            dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromArgb((byte)(0.40 * 255), IslandColor.R, IslandColor.G, IslandColor.B)), null,
                 new Rect(0, 0, w, h), h / 2, h / 2);
             // Exact coordinates (with room for the shadow and the art's -6px margin): an automatic viewbox
             // would include those and push everything right, cutting off the date.
@@ -396,7 +408,7 @@ public partial class MainWindow
         var visual = new DrawingVisual();
         using (var dc = visual.RenderOpen())
         {
-            dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromRgb(11, 11, 12)), new Pen(new SolidColorBrush(Color.FromArgb(0x26, 255, 255, 255)), 1),
+            dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromRgb(IslandColor.R, IslandColor.G, IslandColor.B)), new Pen(new SolidColorBrush(Color.FromArgb(0x26, 255, 255, 255)), 1),
                 new Rect(0.5, 0.5, w - 1, h - 1), 30, 30);
             dc.DrawRectangle(new VisualBrush(element) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top },
                 null, new Rect(0, 0, w, h));
