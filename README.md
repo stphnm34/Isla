@@ -3,7 +3,7 @@
 A dynamic island for Windows: a small pill at the top of the screen that you pull down (or just hover)
 to open a phone-style control centre.
 
-![Isla: the home screen, the music player and the timer](docs/screenshot.png)
+![Isla in the Cat theme: the home screen, the music player, apps & files and the timer](docs/screenshot.png)
 
 ## Features
 
@@ -45,8 +45,15 @@ to open a phone-style control centre.
   - **Reorder** by dragging a note by its grip: it follows the cursor and the others slide out of the way,
     like a sortable grid on a website (or use ⋯ › Move to first / last)
 - **Apps & files**: your everyday apps, files and folders, one click away (drag anything onto the island to add it).
+  - **Recent** tab (where the page opens): the apps and files you opened lately, newest first, with everything
+    you've pinned below. Recent apps come from Windows' own launch history (only apps in the Start menu, so
+    installers and one-off programs stay out); press ☆ on anything to pin it
   - **Files** tab: pin your important files to the top, with your recent files below to pin from (☆);
     right-click for Show in folder, Copy path and reordering
+  - The home tile shows your recently opened apps and files too, or your pinned ones: Settings ›
+    "Apps & files tile shows"
+- **Themes** (Settings › Theme): **Default** (black and blue) or **Cat**: plum and pink, a cat face in the pill,
+  a cat-head logo, paw-print sliders and rounder tiles. It switches straight away.
 - **Toggles**: Wi-Fi, Bluetooth, dark mode, mute.
 - Drag it anywhere along the top of any screen; it remembers where. Close on mouse leave or on click outside.
 - Tiles hide themselves on PCs without the hardware (no Wi-Fi, no Bluetooth, no dimmable screen).
@@ -91,4 +98,4 @@ in your user certificate store. On first start, allow Isla to access notificatio
 
 - Errors are logged to `%AppData%\Isla\error.log`.
 - Debug builds: `Isla.exe --snapshot <folder>` renders every page to PNG and exits;
-  `Isla.exe --readme docs\screenshot.png` regenerates the README screenshot with sample content.
+  `Isla.exe --readme docs\screenshot.png` regenerates the README screenshot with sample content, in the Cat theme.
