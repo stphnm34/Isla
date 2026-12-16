@@ -18,7 +18,7 @@ public partial class MainWindow
         "Pulled", typeof(double), typeof(MainWindow),
         new PropertyMetadata(0.0, (d, _) => ((MainWindow)d).DrawDrop()));
 
-    private readonly SolidColorBrush _chipBrush = new(Color.FromArgb(0xB3, 0x0B, 0x0B, 0x0C));
+    private readonly SolidColorBrush _chipBrush = new(Color.FromArgb(0xB3, 0x0B, 0x0B, 0x0C)); // recoloured by ApplyTheme
     private readonly GradientStop _dropTip = new(Colors.Black, 1);
     private readonly DropShadowEffect _dropGlow = new() { Color = HandleAccent, BlurRadius = 20, ShadowDepth = 0, Opacity = 0 };
 

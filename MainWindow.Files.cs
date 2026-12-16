@@ -29,8 +29,9 @@ public partial class MainWindow
     private void MarkAppsTabs()
     {
         AppsTabs.Visibility = Vis(!_picking);
-        AppsTabButton.Background = _filesView ? Brushes.Transparent : AccentBrush;
-        FilesTabButton.Background = _filesView ? AccentBrush : Brushes.Transparent;
+        RecentTabButton.Background = _recentView ? AccentBrush : Brushes.Transparent;
+        AppsTabButton.Background = !_recentView && !_filesView ? AccentBrush : Brushes.Transparent;
+        FilesTabButton.Background = !_recentView && _filesView ? AccentBrush : Brushes.Transparent;
     }
 
     // ===== Page ===========================================================
@@ -38,7 +39,9 @@ public partial class MainWindow
     private void ShowFiles()
     {
         _filesView = true;
+        _recentView = false;
         _picking = false;
+        RecentView.Visibility = Visibility.Collapsed;
         FavView.Visibility = Visibility.Collapsed;
         PickerView.Visibility = Visibility.Collapsed;
         FilesView.Visibility = Visibility.Visible;
@@ -184,6 +187,7 @@ public partial class MainWindow
         _settings.Save();
         UpdateAppsTile();
         if (_expanded && _page == Page.Apps && _filesView) { BuildImportant(); BuildRecent(); }
+        if (_expanded && _page == Page.Apps && _recentView) BuildRecentView();
     }
 
     private void AddFilesFromDialog()

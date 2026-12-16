@@ -29,7 +29,10 @@ public partial class MainWindow
     private void UpdateAppsTile()
     {
         AppsTilePreview.Children.Clear();
-        var first = Favorites.Concat(_settings.ImportantFiles).Take(5).ToList();
+        // Recent ones (Settings › Tiles), or pinned ones; pinned also until the recent list has loaded.
+        var first = (AppsTileShowsRecent && _recent.Count > 0
+            ? _recent.Select(r => r.Item)
+            : Favorites.Concat(_settings.ImportantFiles)).Take(5).ToList();
         AppsTilePreview.Visibility = Vis(first.Count > 0);
         AppsTileText.Visibility = Vis(first.Count == 0);
         foreach (var app in first)
@@ -37,7 +40,7 @@ public partial class MainWindow
         LoadPendingIcons();
     }
 
-    private void AppsTile_Click(object sender, RoutedEventArgs e) { _filesView = false; ShowPage(Page.Apps); }
+    private void AppsTile_Click(object sender, RoutedEventArgs e) { _filesView = false; _recentView = true; ShowPage(Page.Apps); }
 
     // ===== Favourites grid ================================================
 
@@ -45,7 +48,9 @@ public partial class MainWindow
     {
         _picking = false;
         _filesView = false;
+        _recentView = false;
         FilesView.Visibility = Visibility.Collapsed;
+        RecentView.Visibility = Visibility.Collapsed;
         EndTyping(collapse: false);
         FavView.Visibility = Visibility.Visible;
         PickerView.Visibility = Visibility.Collapsed;
@@ -114,6 +119,7 @@ public partial class MainWindow
         _settings.Save();
         UpdateAppsTile();
         if (_expanded && _page == Page.Apps && !_picking) BuildFavorites();
+        if (_expanded && _page == Page.Apps && _recentView) BuildRecentView();
     }
 
     private static MenuItem MenuItem(string header, Action onClick, bool enabled)
@@ -129,7 +135,9 @@ public partial class MainWindow
     {
         _picking = true;
         _filesView = false;
+        _recentView = false;
         FilesView.Visibility = Visibility.Collapsed;
+        RecentView.Visibility = Visibility.Collapsed;
         FavView.Visibility = Visibility.Collapsed;
         PickerView.Visibility = Visibility.Visible;
         MarkAppsTabs();

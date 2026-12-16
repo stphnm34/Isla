@@ -17,7 +17,6 @@ public partial class MainWindow
 {
     private const int TuckMs = 200;
     private static readonly Color HandleWhite = Color.FromArgb(0x99, 255, 255, 255); // 60%
-    private static readonly Color HandleAccent = Color.FromRgb(0x2F, 0x7B, 0xF6);
 
     private readonly DispatcherTimer _tuckTimer = new() { Interval = TimeSpan.FromSeconds(1.5) };
     private readonly SolidColorBrush _handleBrush = new(HandleWhite);

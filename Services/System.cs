@@ -298,6 +298,10 @@ internal sealed class AppSettings
     public int PillWidth { get; set; } = 200;
     /// <summary>How tall the closed pill is, in pixels.</summary>
     public int PillHeight { get; set; } = 36;
+    /// <summary>The look: "default" (black and blue) or "cat" (plum and pink, cat face, paw sliders).</summary>
+    public string Theme { get; set; } = "default";
+    /// <summary>What the home screen's Apps &amp; files tile shows: "recent" (apps and files opened lately) or "pinned".</summary>
+    public string AppsTileShows { get; set; } = "recent";
     /// <summary>Show only chat apps' notifications (WhatsApp, Viber, Messenger).</summary>
     public bool OnlyChatApps { get; set; } = true;
     /// <summary>The user's everyday apps, files and folders on the Apps page, in order.</summary>

@@ -31,8 +31,6 @@ public partial class MainWindow : Window
     private const double MaxCornerRadius = 30;
     private const double CenterSnap = 30;
 
-    private static readonly Brush AccentBrush = Frozen(Color.FromRgb(0x2F, 0x7B, 0xF6));
-    private static readonly Brush TileBrush = Frozen(Color.FromArgb(0x16, 255, 255, 255));
     private static readonly Brush OrangeBrush = Frozen(Color.FromRgb(0xFF, 0x9F, 0x0A));
     private static readonly Brush RedBrush = Frozen(Color.FromRgb(0xFF, 0x45, 0x3A));
 
@@ -95,6 +93,7 @@ public partial class MainWindow : Window
         InitNearby();
         InitTuck();
         InitPull();
+        ApplyTheme();
 
         _clockTimer.Tick += (_, _) => UpdateClock();
         _collapseTimer.Tick += (_, _) =>
@@ -132,6 +131,7 @@ public partial class MainWindow : Window
         UpdateNotifications();
         UpdateNotesTile();
         UpdateAppsTile();
+        _ = RefreshRecentAsync();
         UpdateRemindersTile();
         ShowPage(Page.Home);
         _loaded = true;
@@ -215,6 +215,7 @@ public partial class MainWindow : Window
             UpdateLayers();
             OnPageShown();
             UpdateClickWatcher();
+            if (expanded && AppsTileShowsRecent) _ = RefreshRecentAsync(); // fresh icons on the home tile
         }
         Resize();
     }
@@ -240,7 +241,6 @@ public partial class MainWindow : Window
 
     // ===== See-through pill ===============================================
 
-    private static readonly Color IslandColor = Color.FromArgb(0xFA, 0x0B, 0x0B, 0x0C);
     private readonly SolidColorBrush IslandBrush = new(IslandColor);
 
     /// <summary>Closed and showing the see-through look (everything still shown, background blended away).</summary>
@@ -370,7 +370,7 @@ public partial class MainWindow : Window
                 _notifications.MarkAllRead();
                 break;
             case Page.Notes: BuildNotes(); break;
-            case Page.Apps: if (_filesView) ShowFiles(); else ShowFavorites(); break;
+            case Page.Apps: if (_recentView) ShowRecent(); else if (_filesView) ShowFiles(); else ShowFavorites(); break;
             case Page.Reminders: BuildReminders(); break;
             case Page.Settings: BuildSettings(); break;
             case Page.WiFi:

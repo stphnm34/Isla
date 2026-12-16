@@ -120,6 +120,10 @@ public partial class MainWindow
         await Task.Delay(1500);
         Expanded.UpdateLayout();
         Save(Expanded, Path.Combine(dir, "9-Apps.png"), ExpandedWidth, Expanded.DesiredSize.Height);
+        AppsTab_Click(this, new RoutedEventArgs());
+        await Task.Delay(1000);
+        Expanded.UpdateLayout();
+        Save(Expanded, Path.Combine(dir, "9-Apps-pinned.png"), ExpandedWidth, Expanded.DesiredSize.Height);
         ShowPicker();
         await Task.Delay(2500);
         Expanded.UpdateLayout();
@@ -164,6 +168,28 @@ public partial class MainWindow
         await Task.Delay(300);
         Expanded.UpdateLayout();
         Save(Expanded, Path.Combine(dir, "9-Settings-bottom.png"), ExpandedWidth, Expanded.DesiredSize.Height);
+
+        // The other theme (in memory only, never saved): the pill and a few pages.
+        string savedTheme = _settings.Theme;
+        _settings.Theme = CatTheme ? "default" : "cat";
+        ApplyTheme();
+        UpdateTiles();
+        UpdateToggles();
+        BuildSettings();
+        Save(Compact, Path.Combine(dir, $"T-{_settings.Theme}-pill.png"), 300, 36);
+        foreach (var page in new[] { Page.Home, Page.Volume, Page.Timer, Page.Settings })
+        {
+            ShowPage(page);
+            Pages.BeginAnimation(OpacityProperty, null);
+            Pages.Opacity = 1;
+            await Task.Delay(400);
+            Expanded.Measure(new Size(ExpandedWidth, double.PositiveInfinity));
+            Expanded.Arrange(new Rect(Expanded.DesiredSize));
+            Expanded.UpdateLayout();
+            Save(Expanded, Path.Combine(dir, $"T-{_settings.Theme}-{page}.png"), ExpandedWidth, Expanded.DesiredSize.Height);
+        }
+        _settings.Theme = savedTheme;
+        ApplyTheme();
 
         Application.Current.Shutdown();
     }
@@ -271,6 +297,7 @@ public partial class MainWindow
 
         // ---- Apps & files › Files ----
         _filesView = true;
+        _recentView = false;
         ShowPage(Page.Apps);
         Pages.BeginAnimation(OpacityProperty, null);
         Pages.Opacity = 1;
@@ -288,6 +315,7 @@ public partial class MainWindow
                 folder.Text = folders[fi++ % folders.Length];
         var files = Card(Expanded);
         _filesView = false;
+        _recentView = true;
 
         // ---- The closed pill: see-through, playing music ----
         CompactClock.Text = "9:41";

@@ -179,7 +179,7 @@ public partial class MainWindow
                 Style = (Style)FindResource("Tile"),
                 Height = 46,
                 Margin = new Thickness(0, 1, 0, 1),
-                Background = active ? new SolidColorBrush(Color.FromArgb(0x30, 0x2F, 0x7B, 0xF6)) : Brushes.Transparent,
+                Background = active ? new SolidColorBrush(Color.FromArgb(0x30, AccentColor.R, AccentColor.G, AccentColor.B)) : Brushes.Transparent,
                 Content = grid,
                 ToolTip = active ? "Playing through this" : "Play sound through " + OutputName(o),
             };

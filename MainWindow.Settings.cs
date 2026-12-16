@@ -13,6 +13,8 @@ public partial class MainWindow
     {
         // Chips: highlight the current choice.
         ShowOpenChoice();
+        MarkChips(ThemeChips, _settings.Theme);
+        MarkChips(AppsTileChips, AppsTileShowsRecent ? "recent" : "pinned");
         MarkChips(HoverChips, _settings.HoverDelayMs.ToString());
         MarkChips(IdleChips, _settings.MusicIdleMinutes.ToString());
         MarkChips(CloseChips, _settings.CloseOnClickOutside ? "click" : "leave");

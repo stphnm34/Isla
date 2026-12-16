@@ -9,9 +9,19 @@
 
     <Window.Resources>
         <FontFamily x:Key="Icons">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+        <!-- Look: these are the Default theme's; the Cat theme swaps them (MainWindow.Theme.cs), so use DynamicResource -->
         <SolidColorBrush x:Key="Accent" Color="#2F7BF6"/>
         <SolidColorBrush x:Key="TileBg" Color="#16FFFFFF"/>
         <SolidColorBrush x:Key="Dim" Color="#99FFFFFF"/>
+        <SolidColorBrush x:Key="HoverTint" Color="White"/>
+        <SolidColorBrush x:Key="TrackBg" Color="#33FFFFFF"/>
+        <SolidColorBrush x:Key="SliderFg" Color="White"/>
+        <SolidColorBrush x:Key="CardBg" Color="#12FFFFFF"/>
+        <SolidColorBrush x:Key="SectionFg" Color="#80FFFFFF"/>
+        <CornerRadius x:Key="TileRadius">16</CornerRadius>
+        <CornerRadius x:Key="CardRadius">18</CornerRadius>
+        <Visibility x:Key="CatOnly">Collapsed</Visibility>
+        <Visibility x:Key="PlainOnly">Visible</Visibility>
 
         <!-- Round icon button -->
         <Style x:Key="IconButton" TargetType="Button">
@@ -47,7 +57,7 @@
         <!-- Tile: rounded card button; Background is set per tile (toggles light up blue) -->
         <Style x:Key="Tile" TargetType="Button">
             <Setter Property="Foreground" Value="White"/>
-            <Setter Property="Background" Value="{StaticResource TileBg}"/>
+            <Setter Property="Background" Value="{DynamicResource TileBg}"/>
             <Setter Property="Focusable" Value="False"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -57,8 +67,8 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Grid>
-                            <Border Background="{TemplateBinding Background}" CornerRadius="16"/>
-                            <Border x:Name="Hover" Background="White" Opacity="0" CornerRadius="16"/>
+                            <Border Background="{TemplateBinding Background}" CornerRadius="{DynamicResource TileRadius}"/>
+                            <Border x:Name="Hover" Background="{DynamicResource HoverTint}" Opacity="0" CornerRadius="{DynamicResource TileRadius}"/>
                             <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                               VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
                         </Grid>
@@ -78,7 +88,7 @@
         <!-- Chip: small pill-shaped text button -->
         <Style x:Key="Chip" TargetType="Button">
             <Setter Property="Foreground" Value="White"/>
-            <Setter Property="Background" Value="{StaticResource TileBg}"/>
+            <Setter Property="Background" Value="{DynamicResource TileBg}"/>
             <Setter Property="FontSize" Value="12"/>
             <Setter Property="Padding" Value="12,6"/>
             <Setter Property="Margin" Value="3"/>
@@ -112,7 +122,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RepeatButton">
-                        <Border Height="6" CornerRadius="3" Background="White"/>
+                        <Border Height="6" CornerRadius="3" Background="{DynamicResource SliderFg}"/>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -139,7 +149,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Slider">
                         <Grid Background="Transparent">
-                            <Border Height="6" CornerRadius="3" Background="#33FFFFFF" VerticalAlignment="Center"/>
+                            <Border Height="6" CornerRadius="3" Background="{DynamicResource TrackBg}" VerticalAlignment="Center"/>
                             <Track x:Name="PART_Track">
                                 <Track.DecreaseRepeatButton>
                                     <RepeatButton Command="Slider.DecreaseLarge" Style="{StaticResource SliderFill}"/>
@@ -151,7 +161,20 @@
                                     <Thumb Focusable="False">
                                         <Thumb.Template>
                                             <ControlTemplate TargetType="Thumb">
-                                                <Ellipse Width="14" Height="14" Fill="White"/>
+                                                <Grid>
+                                                <Ellipse Width="14" Height="14" Fill="White" Visibility="{DynamicResource PlainOnly}"/>
+                                                <!-- Cat theme: a paw print -->
+                                                <Canvas Width="18" Height="18" Background="Transparent" Visibility="{DynamicResource CatOnly}">
+                                                    <Canvas.Effect>
+                                                        <DropShadowEffect Color="Black" BlurRadius="4" ShadowDepth="0" Opacity="0.5"/>
+                                                    </Canvas.Effect>
+                                                    <Ellipse Canvas.Left="4.5" Canvas.Top="8" Width="9" Height="8" Fill="White"/>
+                                                    <Ellipse Canvas.Left="1" Canvas.Top="5" Width="3.6" Height="4.2" Fill="White"/>
+                                                    <Ellipse Canvas.Left="4.6" Canvas.Top="1.6" Width="3.6" Height="4.4" Fill="White"/>
+                                                    <Ellipse Canvas.Left="9.8" Canvas.Top="1.6" Width="3.6" Height="4.4" Fill="White"/>
+                                                    <Ellipse Canvas.Left="13.4" Canvas.Top="5" Width="3.6" Height="4.2" Fill="White"/>
+                                                </Canvas>
+                                                </Grid>
                                             </ControlTemplate>
                                         </Thumb.Template>
                                     </Thumb>
@@ -175,14 +198,14 @@
                     <ControlTemplate TargetType="CheckBox">
                         <Grid Background="Transparent" Height="30">
                             <ContentPresenter VerticalAlignment="Center" Margin="2,0,50,0"/>
-                            <Border x:Name="Track" Width="38" Height="22" CornerRadius="11" Background="#33FFFFFF"
+                            <Border x:Name="Track" Width="38" Height="22" CornerRadius="11" Background="{DynamicResource TrackBg}"
                                     HorizontalAlignment="Right">
                                 <Ellipse x:Name="Knob" Width="16" Height="16" Fill="White" HorizontalAlignment="Left" Margin="3,0"/>
                             </Border>
                         </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Track" Property="Background" Value="{StaticResource Accent}"/>
+                                <Setter TargetName="Track" Property="Background" Value="{DynamicResource Accent}"/>
                                 <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -192,8 +215,8 @@
         </Style>
 
         <Style x:Key="Card" TargetType="Border">
-            <Setter Property="Background" Value="#12FFFFFF"/>
-            <Setter Property="CornerRadius" Value="18"/>
+            <Setter Property="Background" Value="{DynamicResource CardBg}"/>
+            <Setter Property="CornerRadius" Value="{DynamicResource CardRadius}"/>
             <Setter Property="Padding" Value="14,12"/>
             <Setter Property="Margin" Value="0,0,0,8"/>
         </Style>
@@ -201,7 +224,7 @@
         <Style x:Key="Section" TargetType="TextBlock">
             <Setter Property="FontSize" Value="11"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Foreground" Value="#80FFFFFF"/>
+            <Setter Property="Foreground" Value="{DynamicResource SectionFg}"/>
             <Setter Property="Margin" Value="6,6,0,6"/>
         </Style>
 
@@ -286,8 +309,8 @@
             <Border x:Name="PullFlash" Opacity="0" IsHitTestVisible="False">
                 <Border.Background>
                     <RadialGradientBrush Center="0.5,0.1" GradientOrigin="0.5,0.1" RadiusX="0.9" RadiusY="0.9">
-                        <GradientStop Color="#FF2F7BF6" Offset="0"/>
-                        <GradientStop Color="#002F7BF6" Offset="1"/>
+                        <GradientStop x:Name="FlashStop0" Color="#FF2F7BF6" Offset="0"/>
+                        <GradientStop x:Name="FlashStop1" Color="#002F7BF6" Offset="1"/>
                     </RadialGradientBrush>
                 </Border.Background>
             </Border>
@@ -305,6 +328,18 @@
                             Margin="-6,0,8,0" Visibility="Collapsed"/>
                     <TextBlock x:Name="CompactClock" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
                 </StackPanel>
+
+                <!-- Tiny cat face peeking out of the middle of the pill -->
+                <Viewbox x:Name="PillCat" Grid.Column="1" Height="13" HorizontalAlignment="Center" VerticalAlignment="Center"
+                         Margin="4,0" IsHitTestVisible="False" Opacity="0.9" Visibility="{DynamicResource CatOnly}">
+                    <Canvas Width="24" Height="18">
+                        <Path Fill="#FFF6F0F4" Data="M12,17 C6,17 3,14.5 3,11 C3,9 3.5,7.5 4.2,6.5 L3.5,1.2 L8.6,4.3 C9.7,3.9 10.8,3.8 12,3.8 C13.2,3.8 14.3,3.9 15.4,4.3 L20.5,1.2 L19.8,6.5 C20.5,7.5 21,9 21,11 C21,14.5 18,17 12,17 Z"/>
+                        <Path Fill="#FFFFB3CC" Data="M5,3.2 L5.5,6.2 L7.6,4.8 Z M19,3.2 L18.5,6.2 L16.4,4.8 Z"/>
+                        <Ellipse Canvas.Left="7.6" Canvas.Top="9.2" Width="2.2" Height="2.6" Fill="#FF1E1722"/>
+                        <Ellipse Canvas.Left="14.2" Canvas.Top="9.2" Width="2.2" Height="2.6" Fill="#FF1E1722"/>
+                        <Path Fill="#FFEE6F9A" Data="M11,12.6 L13,12.6 L12,13.7 Z"/>
+                    </Canvas>
+                </Viewbox>
 
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                     <StackPanel x:Name="Bars" Orientation="Horizontal" VerticalAlignment="Center"
@@ -350,7 +385,7 @@
                     <TextBlock x:Name="BannerLevelIcon" FontFamily="{StaticResource Icons}" FontSize="15" VerticalAlignment="Center"/>
                     <Grid x:Name="BannerLevelTrack" Grid.Column="1" Height="6" VerticalAlignment="Center">
                         <Border CornerRadius="3" Background="#33FFFFFF"/>
-                        <Border x:Name="BannerLevelFill" CornerRadius="3" Background="White" HorizontalAlignment="Left" Width="0"/>
+                        <Border x:Name="BannerLevelFill" CornerRadius="3" Background="{DynamicResource SliderFg}" HorizontalAlignment="Left" Width="0"/>
                     </Grid>
                     <TextBlock x:Name="BannerLevelText" Grid.Column="2" FontSize="12" FontWeight="SemiBold"
                                HorizontalAlignment="Right" VerticalAlignment="Center"/>
@@ -385,16 +420,23 @@
                                        FontFamily="Segoe UI Variable Display, Segoe UI"/>
                             <TextBlock x:Name="DateText" FontSize="12" Foreground="#99FFFFFF" Margin="1,0,0,0"/>
                         </StackPanel>
-                        <!-- Title: minimalist Isla logo (a mountain island on a wave) + name, centred -->
+                        <!-- Title: Isla logo (a mountain island on a wave; a cat head in the Cat theme) + name, centred -->
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Top"
                                     Margin="0,8,0,0" IsHitTestVisible="False">
-                            <Canvas Width="24" Height="16" VerticalAlignment="Center">
+                            <Canvas Width="24" Height="16" VerticalAlignment="Center" Visibility="{DynamicResource PlainOnly}">
                                 <!-- Two peaks -->
                                 <Path Fill="#F2FFFFFF" Data="M2,11.5 L8,4.5 L11,8 L15,2 L22,11.5 Z"/>
                                 <!-- The sea -->
-                                <Path Stroke="{StaticResource Accent}" StrokeThickness="1.6" StrokeStartLineCap="Round"
+                                <Path Stroke="{DynamicResource Accent}" StrokeThickness="1.6" StrokeStartLineCap="Round"
                                       StrokeEndLineCap="Round"
                                       Data="M1.5,14.5 Q4.25,12.8 7,14.5 T12.5,14.5 T18,14.5 T22.5,14.2"/>
+                            </Canvas>
+                            <Canvas Width="24" Height="18" VerticalAlignment="Center" Visibility="{DynamicResource CatOnly}">
+                                <Path Fill="#FFF6F0F4" Data="M12,17 C6,17 3,14.5 3,11 C3,9 3.5,7.5 4.2,6.5 L3.5,1.2 L8.6,4.3 C9.7,3.9 10.8,3.8 12,3.8 C13.2,3.8 14.3,3.9 15.4,4.3 L20.5,1.2 L19.8,6.5 C20.5,7.5 21,9 21,11 C21,14.5 18,17 12,17 Z"/>
+                                <Path Fill="#FFFFB3CC" Data="M5,3.2 L5.5,6.2 L7.6,4.8 Z M19,3.2 L18.5,6.2 L16.4,4.8 Z"/>
+                                <Ellipse Canvas.Left="7.6" Canvas.Top="9.2" Width="2.2" Height="2.6" Fill="#FF1E1722"/>
+                                <Ellipse Canvas.Left="14.2" Canvas.Top="9.2" Width="2.2" Height="2.6" Fill="#FF1E1722"/>
+                                <Path Fill="#FFEE6F9A" Data="M11,12.6 L13,12.6 L12,13.7 Z"/>
                             </Canvas>
                             <TextBlock Text="Isla" FontSize="14" FontWeight="SemiBold" Margin="7,0,0,1"
                                        FontFamily="Segoe UI Variable Display, Segoe UI" VerticalAlignment="Center"/>
@@ -454,7 +496,7 @@
                                             <TextBlock x:Name="VolumeTileIcon" Style="{StaticResource TileIcon}" Text="&#xE767;"/>
                                         </Border>
                                         <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
-                                            <TextBlock Text="Volume" FontSize="11" Foreground="{StaticResource Dim}"/>
+                                            <TextBlock Text="Volume" FontSize="11" Foreground="{DynamicResource Dim}"/>
                                             <TextBlock x:Name="VolumeTileText" FontSize="15" FontWeight="SemiBold"/>
                                         </StackPanel>
                                     </Grid>
@@ -466,7 +508,7 @@
                                             <TextBlock Style="{StaticResource TileIcon}" Text="&#xE916;"/>
                                         </Border>
                                         <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
-                                            <TextBlock Text="Timer" FontSize="11" Foreground="{StaticResource Dim}"/>
+                                            <TextBlock Text="Timer" FontSize="11" Foreground="{DynamicResource Dim}"/>
                                             <TextBlock x:Name="TimerTileText" FontSize="15" FontWeight="SemiBold"/>
                                         </StackPanel>
                                     </Grid>
@@ -478,7 +520,7 @@
                                             <TextBlock Style="{StaticResource TileIcon}" Text="&#xEA8F;"/>
                                         </Border>
                                         <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
-                                            <TextBlock Text="Notifications" FontSize="11" Foreground="{StaticResource Dim}"/>
+                                            <TextBlock Text="Notifications" FontSize="11" Foreground="{DynamicResource Dim}"/>
                                             <TextBlock x:Name="NotifTileText" FontSize="15" FontWeight="SemiBold"/>
                                         </StackPanel>
                                     </Grid>
@@ -490,7 +532,7 @@
                                             <TextBlock Style="{StaticResource TileIcon}" Text="&#xE70B;" Foreground="#3A3000"/>
                                         </Border>
                                         <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
-                                            <TextBlock Text="Notes" FontSize="11" Foreground="{StaticResource Dim}"/>
+                                            <TextBlock Text="Notes" FontSize="11" Foreground="{DynamicResource Dim}"/>
                                             <TextBlock x:Name="NotesTileText" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                                         </StackPanel>
                                     </Grid>
@@ -502,7 +544,7 @@
                                             <TextBlock Style="{StaticResource TileIcon}" Text="&#xE823;"/>
                                         </Border>
                                         <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
-                                            <TextBlock x:Name="RemindersTileLabel" Text="Reminders" FontSize="11" Foreground="{StaticResource Dim}"
+                                            <TextBlock x:Name="RemindersTileLabel" Text="Reminders" FontSize="11" Foreground="{DynamicResource Dim}"
                                                        TextTrimming="CharacterEllipsis"/>
                                             <TextBlock x:Name="RemindersTileText" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                                         </StackPanel>
@@ -515,7 +557,7 @@
                                             <TextBlock Style="{StaticResource TileIcon}" Text="&#xE71D;"/>
                                         </Border>
                                         <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
-                                            <TextBlock Text="Apps &amp; files" FontSize="11" Foreground="{StaticResource Dim}"/>
+                                            <TextBlock Text="Apps &amp; files" FontSize="11" Foreground="{DynamicResource Dim}"/>
                                             <StackPanel x:Name="AppsTilePreview" Orientation="Horizontal" Height="20" Margin="0,1,0,0"/>
                                             <TextBlock x:Name="AppsTileText" FontSize="13" FontWeight="SemiBold" Text="Add apps &amp; files"/>
                                         </StackPanel>
@@ -581,7 +623,7 @@
                                           MouseLeftButtonDown="Track_MouseDown" MouseMove="Track_MouseMove"
                                           MouseLeftButtonUp="Track_MouseUp" SizeChanged="Track_SizeChanged">
                                         <Border Height="4" CornerRadius="2" Background="#33FFFFFF" VerticalAlignment="Center"/>
-                                        <Border x:Name="TrackFill" Height="4" CornerRadius="2" Background="White"
+                                        <Border x:Name="TrackFill" Height="4" CornerRadius="2" Background="{DynamicResource SliderFg}"
                                                 HorizontalAlignment="Left" VerticalAlignment="Center" Width="0"/>
                                     </Grid>
                                     <TextBlock x:Name="DurationText" Grid.Column="2" FontSize="11" Foreground="#99FFFFFF"
@@ -663,7 +705,7 @@
                             <Border Style="{StaticResource Card}" Margin="0">
                                 <Grid>
                                     <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="Stopwatch" FontSize="11" Foreground="{StaticResource Dim}"/>
+                                        <TextBlock Text="Stopwatch" FontSize="11" Foreground="{DynamicResource Dim}"/>
                                         <TextBlock x:Name="StopwatchText" FontSize="24" FontWeight="SemiBold"
                                                    FontFamily="Segoe UI Variable Display, Segoe UI"/>
                                     </StackPanel>
@@ -695,14 +737,14 @@
                                         <ColumnDefinition Width="24"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Text="&#xE721;" FontFamily="{StaticResource Icons}" FontSize="13"
-                                               Foreground="{StaticResource Dim}" VerticalAlignment="Center"/>
+                                               Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/>
                                     <TextBlock x:Name="NotesSearchHint" Grid.Column="1" Text="Search notes" FontSize="13"
                                                Foreground="#66FFFFFF" VerticalAlignment="Center" IsHitTestVisible="False"/>
                                     <TextBox x:Name="NotesSearch" Grid.Column="1" FontSize="13" Foreground="White" CaretBrush="White"
                                              Background="Transparent" BorderThickness="0" Padding="0" VerticalAlignment="Center"
                                              PreviewMouseLeftButtonDown="NotesSearch_MouseDown" TextChanged="NotesSearch_TextChanged"
                                              KeyDown="NotesSearch_KeyDown"/>
-                                    <TextBlock x:Name="NotesSearchCount" Grid.Column="2" FontSize="11" Foreground="{StaticResource Dim}"
+                                    <TextBlock x:Name="NotesSearchCount" Grid.Column="2" FontSize="11" Foreground="{DynamicResource Dim}"
                                                VerticalAlignment="Center" Margin="8,0,0,0"/>
                                 </Grid>
                             </Border>
@@ -788,7 +830,7 @@
                                                 <Grid>
                                                     <Grid.ColumnDefinitions><ColumnDefinition Width="22"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                                     <TextBlock Text="&#xE823;" FontFamily="{StaticResource Icons}" FontSize="13"
-                                                               Foreground="{StaticResource Dim}" VerticalAlignment="Center"/>
+                                                               Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/>
                                                     <TextBlock x:Name="CustomTimeHint" Grid.Column="1" Text="Type a time, e.g. 7:30 pm"
                                                                FontSize="13" Foreground="#66FFFFFF" VerticalAlignment="Center" IsHitTestVisible="False"/>
                                                     <TextBox x:Name="CustomTimeBox" Grid.Column="1" FontSize="14" FontWeight="SemiBold"
@@ -814,10 +856,10 @@
                                                    Visibility="Collapsed"/>
                                     </StackPanel>
                                     <Grid Margin="0,10,0,0">
-                                        <TextBlock x:Name="ReminderWhenText" FontSize="12" Foreground="{StaticResource Dim}"
+                                        <TextBlock x:Name="ReminderWhenText" FontSize="12" Foreground="{DynamicResource Dim}"
                                                    VerticalAlignment="Center" Margin="2,0,0,0"/>
                                         <Button x:Name="AddReminderButton" Style="{StaticResource Chip}" Content="Add reminder"
-                                                FontWeight="SemiBold" HorizontalAlignment="Right" Background="{StaticResource Accent}"
+                                                FontWeight="SemiBold" HorizontalAlignment="Right" Background="{DynamicResource Accent}"
                                                 Click="AddReminder_Click"/>
                                     </Grid>
                                 </StackPanel>
@@ -831,16 +873,30 @@
 
                         <!-- ===== Apps: everyday apps, files and folders ===== -->
                         <StackPanel x:Name="AppsPage" Visibility="Collapsed">
-                            <!-- Tabs: Apps | Files -->
+                            <!-- Tabs: Recent | Apps | Files -->
                             <Border x:Name="AppsTabs" CornerRadius="12" Background="#16FFFFFF" Padding="3" Margin="0,0,0,8">
                                 <UniformGrid Rows="1">
+                                    <Button x:Name="RecentTabButton" Style="{StaticResource Chip}" Content="Recent" Margin="0"
+                                            HorizontalAlignment="Stretch" Click="RecentTab_Click"/>
                                     <Button x:Name="AppsTabButton" Style="{StaticResource Chip}" Content="Apps" Margin="0"
                                             HorizontalAlignment="Stretch" Click="AppsTab_Click"/>
                                     <Button x:Name="FilesTabButton" Style="{StaticResource Chip}" Content="Files" Margin="0"
                                             HorizontalAlignment="Stretch" Click="FilesTab_Click"/>
                                 </UniformGrid>
                             </Border>
-                            <StackPanel x:Name="FavView">
+                            <!-- Recent: apps and files opened lately, then everything pinned -->
+                            <ScrollViewer x:Name="RecentView" MaxHeight="420" VerticalScrollBarVisibility="Hidden">
+                                <StackPanel>
+                                    <TextBlock Text="RECENTLY OPENED" Style="{StaticResource Section}"/>
+                                    <StackPanel x:Name="RecentAllList"/>
+                                    <TextBlock Text="PINNED" Style="{StaticResource Section}" Margin="6,10,0,6"/>
+                                    <StackPanel x:Name="PinnedAllList"/>
+                                    <TextBlock x:Name="PinnedEmpty" FontSize="12" Foreground="#80FFFFFF" TextWrapping="Wrap"
+                                               Margin="6,2,6,8"
+                                               Text="Press ☆ on anything above to pin it here, or drop apps and files onto the island."/>
+                                </StackPanel>
+                            </ScrollViewer>
+                            <StackPanel x:Name="FavView" Visibility="Collapsed">
                                 <ScrollViewer MaxHeight="400" VerticalScrollBarVisibility="Hidden">
                                     <WrapPanel x:Name="FavList" Margin="-2,-4,-2,0"/>
                                 </ScrollViewer>
@@ -853,7 +909,7 @@
                                     <Grid>
                                         <Grid.ColumnDefinitions><ColumnDefinition Width="24"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                         <TextBlock Text="&#xE721;" FontFamily="{StaticResource Icons}" FontSize="13"
-                                                   Foreground="{StaticResource Dim}" VerticalAlignment="Center"/>
+                                                   Foreground="{DynamicResource Dim}" VerticalAlignment="Center"/>
                                         <TextBlock x:Name="PickerHint" Grid.Column="1" Text="Search apps" FontSize="13"
                                                    Foreground="#66FFFFFF" VerticalAlignment="Center" IsHitTestVisible="False"/>
                                         <TextBox x:Name="PickerSearch" Grid.Column="1" FontSize="13" Foreground="White" CaretBrush="White"
@@ -917,6 +973,16 @@
                                             <Button Style="{StaticResource Chip}" Content="15 min" Tag="15" Click="IdleChip_Click"/>
                                         </WrapPanel>
                                     </StackPanel>
+                                </Border>
+
+                                <TextBlock Text="THEME" Style="{StaticResource Section}"/>
+                                <Border Style="{StaticResource Card}">
+                                    <WrapPanel x:Name="ThemeChips" Margin="-3,0,0,0">
+                                        <Button Style="{StaticResource Chip}" Content="Default" Tag="default" Click="ThemeChip_Click"
+                                                ToolTip="Black and blue"/>
+                                        <Button Style="{StaticResource Chip}" Content="Cat" Tag="cat" Click="ThemeChip_Click"
+                                                ToolTip="Plum and pink, with a cat face and paw-print sliders"/>
+                                    </WrapPanel>
                                 </Border>
 
                                 <TextBlock Text="PILL SIZE" Style="{StaticResource Section}"/>
@@ -983,7 +1049,14 @@
 
                                 <TextBlock Text="TILES" Style="{StaticResource Section}"/>
                                 <Border Style="{StaticResource Card}">
-                                    <StackPanel x:Name="TileSwitches"/>
+                                    <StackPanel>
+                                        <StackPanel x:Name="TileSwitches"/>
+                                        <TextBlock Text="Apps &amp; files tile shows" FontSize="13" Margin="2,8,0,4"/>
+                                        <WrapPanel x:Name="AppsTileChips" Margin="-3,0,0,0">
+                                            <Button Style="{StaticResource Chip}" Content="Recently opened" Tag="recent" Click="AppsTileChip_Click"/>
+                                            <Button Style="{StaticResource Chip}" Content="Pinned" Tag="pinned" Click="AppsTileChip_Click"/>
+                                        </WrapPanel>
+                                    </StackPanel>
                                 </Border>
 
                                 <TextBlock Text="NOTIFICATIONS" Style="{StaticResource Section}"/>

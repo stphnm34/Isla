@@ -14,9 +14,13 @@ public static class RecentFiles
         Environment.GetFolderPath(Environment.SpecialFolder.Recent);
 
     /// <summary>The newest files that still exist (folders left out), newest first.</summary>
-    public static Task<List<FavoriteApp>> GetAsync(int count)
+    public static async Task<List<FavoriteApp>> GetAsync(int count) =>
+        (await GetTimedAsync(count)).Select(r => r.Item).ToList();
+
+    /// <summary>The same, with when each was opened (its shortcut in Recent was last written).</summary>
+    public static Task<List<RecentItem>> GetTimedAsync(int count)
     {
-        var tcs = new TaskCompletionSource<List<FavoriteApp>>();
+        var tcs = new TaskCompletionSource<List<RecentItem>>();
         var thread = new Thread(() =>
         {
             try { tcs.SetResult(Read(count)); }
@@ -27,9 +31,9 @@ public static class RecentFiles
         return tcs.Task;
     }
 
-    private static List<FavoriteApp> Read(int count)
+    private static List<RecentItem> Read(int count)
     {
-        var result = new List<FavoriteApp>();
+        var result = new List<RecentItem>();
         if (!Directory.Exists(Folder)) return result;
         var type = Type.GetTypeFromProgID("WScript.Shell");
         if (type == null) return result;
@@ -44,7 +48,7 @@ public static class RecentFiles
             try { target = shell.CreateShortcut(link.FullName).TargetPath; }
             catch { continue; }
             if (string.IsNullOrEmpty(target) || !File.Exists(target) || !seen.Add(target)) continue;
-            result.Add(Launcher.FromPath(target));
+            result.Add(new RecentItem(Launcher.FromPath(target), link.LastWriteTime, IsApp: false));
             if (result.Count == count) break;
         }
         return result;

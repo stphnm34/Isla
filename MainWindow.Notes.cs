@@ -472,7 +472,7 @@ public partial class MainWindow
                 BorderThickness = new Thickness(0),
                 Foreground = NoteInk,
                 CaretBrush = NoteInk,
-                SelectionBrush = new SolidColorBrush(Color.FromRgb(0x2F, 0x7B, 0xF6)),
+                SelectionBrush = AccentBrush,
                 FontSize = 13,
                 MinHeight = 64,
                 MaxHeight = 220,
